@@ -1096,6 +1096,14 @@
       font-weight: 700;
     }
 
+    .water-level-position {
+      transform: translateY(var(--water-y, 200px));
+    }
+
+    .water-profile[data-water-motion="true"] .water-level-position {
+      transition: transform 720ms ease-in-out;
+    }
+
     .water-ripple {
       fill: none;
       stroke-width: 2;
@@ -2038,7 +2046,55 @@
           <details open class="panel waterway-profile-details" id="water-cross-details">
             <summary>หน้าตัดคลองและเกณฑ์อ้างอิง</summary>
             <figure class="water-figure">
-              <svg id="cross-section-svg" class="water-profile" viewBox="0 0 620 326" role="img" aria-label="หน้าตัดคลองบางบัวและเกณฑ์อ้างอิง" data-weather="dry" data-water-motion="true"></svg>
+              <svg id="cross-section-svg" class="water-profile" viewBox="0 0 620 326" role="img" aria-label="หน้าตัดคลองบางบัวและเกณฑ์อ้างอิง" data-weather="dry" data-water-motion="true">
+                <defs>
+                  <clipPath id="cs-bounds"><rect x="66" y="12" width="532" height="292" rx="11" /></clipPath>
+                  <clipPath id="cs-channel"><path id="cs-channel-path" d="M66 34 H598 V100 H488 L416 260 H222 L150 100 H66 Z" /></clipPath>
+                  <linearGradient id="cs-sky-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--sky-top)" />
+                    <stop offset="52%" stop-color="var(--sky-lower)" />
+                    <stop offset="100%" stop-color="#122d42" />
+                  </linearGradient>
+                  <linearGradient id="cs-soil-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#3e6665" />
+                    <stop offset="100%" stop-color="#173a43" />
+                  </linearGradient>
+                  <linearGradient id="cs-water-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#329fbe" />
+                    <stop offset="40%" stop-color="#1c779b" />
+                    <stop offset="100%" stop-color="#164c72" />
+                  </linearGradient>
+                </defs>
+
+                <g clip-path="url(#cs-bounds)">
+                  <rect x="66" y="12" width="532" height="292" fill="url(#cs-sky-grad)" />
+                  <path id="cs-soil-path" d="M66 100 H150 L222 260 H416 L488 100 H598 V304 H66 Z" fill="url(#cs-soil-grad)" />
+                  <path id="cs-ground-path" d="M66 100 H150 L222 260 H416 L488 100 H598" fill="none" stroke="#8ab9a5" stroke-width="1.6" />
+                </g>
+
+                <g clip-path="url(#cs-channel)">
+                  <g class="water-level-position" id="cs-water-group" style="--water-y: 200px;">
+                    <rect x="66" y="0" width="532" height="320" fill="url(#cs-water-grad)" />
+                    <path class="water-ripple water-ripple-front" d="M30 5 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0" />
+                    <path class="water-ripple water-ripple-back" d="M30 14 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0 q18 -6 36 0 t36 0" />
+                  </g>
+                </g>
+
+                <text class="water-axis-unit" x="12" y="24">ม.รทก.</text>
+                <g id="cs-axis-ticks"></g>
+
+                <!-- Reference Dashed Lines -->
+                <path id="cs-line-bank" d="M66 100 H598" stroke="#a4c5c4" stroke-dasharray="6 5" stroke-width="1.6" />
+                <path id="cs-line-crit" d="M66 120 H598" stroke="#fd9ab1" stroke-dasharray="6 5" stroke-width="1.5" />
+                <path id="cs-line-warn" d="M66 140 H598" stroke="#f9c078" stroke-dasharray="6 5" stroke-width="1.5" />
+                <path id="cs-line-bed" d="M66 260 H598" stroke="#8fbbbf" stroke-dasharray="5 5" stroke-width="1.4" />
+
+                <!-- Measured Water Surface Highlight -->
+                <g class="water-level-position" id="cs-surface-highlight" style="--water-y: 200px;">
+                  <path d="M66 0 H598" stroke="#83e4fc" stroke-width="2.6" />
+                  <circle cx="66" cy="0" r="4.5" fill="#a1efff" stroke="#132f42" stroke-width="1.7" />
+                </g>
+              </svg>
 
               <div class="water-profile-readout">
                 <p class="water-readout-label" id="cs-station-label">ระดับน้ำตรวจวัดล่าสุด · KBB-01</p>
@@ -2418,6 +2474,16 @@
       wsMotionBtn: document.getElementById('ws-motion-btn'),
 
       crossSectionSvg: document.getElementById('cross-section-svg'),
+      csChannelPath: document.getElementById('cs-channel-path'),
+      csSoilPath: document.getElementById('cs-soil-path'),
+      csGroundPath: document.getElementById('cs-ground-path'),
+      csWaterGroup: document.getElementById('cs-water-group'),
+      csSurfaceHighlight: document.getElementById('cs-surface-highlight'),
+      csAxisTicks: document.getElementById('cs-axis-ticks'),
+      csLineBank: document.getElementById('cs-line-bank'),
+      csLineCrit: document.getElementById('cs-line-crit'),
+      csLineWarn: document.getElementById('cs-line-warn'),
+      csLineBed: document.getElementById('cs-line-bed'),
       csStationLabel: document.getElementById('cs-station-label'),
       csWaterLevel: document.getElementById('cs-water-level'),
       csBankReadout: document.getElementById('cs-bank-readout'),
@@ -2955,54 +3021,24 @@
         `);
       }
 
-      const wavePath = ' q18 -6 36 0 t36 0'.repeat(11);
+      // Update cross-section SVG in place so animated .water-ripple paths never reset
       dom.crossSectionSvg.dataset.weather = isRaining ? 'wet' : 'dry';
       dom.crossSectionSvg.dataset.waterMotion = String(state.waterMotion);
-      dom.crossSectionSvg.innerHTML = `
-        <defs>
-          <clipPath id="cs-bounds"><rect x="${P.left}" y="12" width="${P.right - P.left}" height="${P.bottom - 12}" rx="11" /></clipPath>
-          <clipPath id="cs-channel"><path d="${clipChannelPath}" /></clipPath>
-          <linearGradient id="cs-sky-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="var(--sky-top)" />
-            <stop offset="52%" stop-color="var(--sky-lower)" />
-            <stop offset="100%" stop-color="#122d42" />
-          </linearGradient>
-          <linearGradient id="cs-soil-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#3e6665" />
-            <stop offset="100%" stop-color="#173a43" />
-          </linearGradient>
-          <linearGradient id="cs-water-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#329fbe" />
-            <stop offset="40%" stop-color="#1c779b" />
-            <stop offset="100%" stop-color="#164c72" />
-          </linearGradient>
-        </defs>
+      dom.csChannelPath.setAttribute('d', clipChannelPath);
+      dom.csSoilPath.setAttribute('d', soilPath);
+      dom.csGroundPath.setAttribute('d', groundPath);
+      dom.csWaterGroup.style.setProperty('--water-y', `${yWater.toFixed(1)}px`);
+      dom.csSurfaceHighlight.style.setProperty('--water-y', `${yWater.toFixed(1)}px`);
+      dom.csLineBank.setAttribute('d', `M${P.left} ${yBank.toFixed(1)} H${P.right}`);
+      dom.csLineCrit.setAttribute('d', `M${P.left} ${yCrit.toFixed(1)} H${P.right}`);
+      dom.csLineWarn.setAttribute('d', `M${P.left} ${yWarn.toFixed(1)} H${P.right}`);
+      dom.csLineBed.setAttribute('d', `M${P.left} ${yBed.toFixed(1)} H${P.right}`);
 
-        <g clip-path="url(#cs-bounds)">
-          <rect x="${P.left}" y="12" width="${P.right - P.left}" height="${P.bottom - 12}" fill="url(#cs-sky-grad)" />
-          <path d="${soilPath}" fill="url(#cs-soil-grad)" />
-          <path d="${groundPath}" fill="none" stroke="#8ab9a5" stroke-width="1.6" />
-        </g>
-
-        <g clip-path="url(#cs-channel)">
-          <rect x="${P.left}" y="${yWater.toFixed(1)}" width="${P.right - P.left}" height="${Math.max(4, P.bottom - yWater + 20).toFixed(1)}" fill="url(#cs-water-grad)" />
-          <path class="water-ripple water-ripple-front" d="M${P.left - 36} ${(yWater + 5).toFixed(1)}${wavePath}" />
-          <path class="water-ripple water-ripple-back" d="M${P.left - 36} ${(yWater + 14).toFixed(1)}${wavePath}" />
-        </g>
-
-        <text class="water-axis-unit" x="12" y="24">ม.รทก.</text>
-        ${csTicks.join('')}
-
-        <!-- Reference Dashed Lines -->
-        <path d="M${P.left} ${yBank.toFixed(1)} H${P.right}" stroke="#a4c5c4" stroke-dasharray="6 5" stroke-width="1.6" />
-        <path d="M${P.left} ${yCrit.toFixed(1)} H${P.right}" stroke="#fd9ab1" stroke-dasharray="6 5" stroke-width="1.5" />
-        <path d="M${P.left} ${yWarn.toFixed(1)} H${P.right}" stroke="#f9c078" stroke-dasharray="6 5" stroke-width="1.5" />
-        <path d="M${P.left} ${yBed.toFixed(1)} H${P.right}" stroke="#8fbbbf" stroke-dasharray="5 5" stroke-width="1.4" />
-
-        <!-- Measured Water Surface Highlight -->
-        <path d="M${P.left} ${yWater.toFixed(1)} H${P.right}" stroke="#83e4fc" stroke-width="2.6" />
-        <circle cx="${P.left}" cy="${yWater.toFixed(1)}" r="4.5" fill="#a1efff" stroke="#132f42" stroke-width="1.7" />
-      `;
+      const axisKey = `${csMin.toFixed(2)}:${csMax.toFixed(2)}`;
+      if (dom.csAxisTicks.dataset.axisKey !== axisKey) {
+        dom.csAxisTicks.dataset.axisKey = axisKey;
+        dom.csAxisTicks.innerHTML = csTicks.join('');
+      }
 
       dom.csStationLabel.textContent = `ระดับน้ำตรวจวัดล่าสุด · ${st.station_id}`;
       dom.csWaterLevel.textContent = isNum(st.water_level_msl) ? fmtSigned(st.water_level_msl, 2) : '--';

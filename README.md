@@ -16,7 +16,12 @@
   | `KBB-04` | `NODE-KBB-04` | Lat Phrao Sluice Gate & Pump | `4.10 km` | `-2.15` | `+1.55` | `+3.55` |
 - **Physical Hydrodynamics (`KhlongBangBuaHydrology`)**: Continuous water surface model `H(x, t)` with wave travel celerity (`0.55 m/s`), exponential attenuation, semi-diurnal downstream tide, `UPSTREAM_STORM`, `LAT_PHRAO_BACKWATER`, and `PUMP_ACTIVE` scenarios.
 - **Independent Hardware Nodes (`CanalSensorNode`)**: 5-shot ultrasonic bursts with temperature-compensated Time-of-Flight (`tof_us`), surface ripples (`±8 mm`), debris spikes (~6%), echo loss (~2%), RTC drift, diurnal solar/battery curve, 4G drops (~7%), Store-and-Forward flash buffering, restart-safe `initialSeq`, and adaptive `NORMAL` (`600s`) ↔ `FAST_ALARM` (`60s`) sampling.
-- **Single-Page Web Test Console (`GET /`)**: Live Longitudinal Canal Profile SVG, Multi-Station Hydrograph wave comparison, Hardware Health & 5-Shot Ultrasonic Burst Inspector, and live scenario controls.
+- **Civil - EmerFlood Web Interface (`GET /`)**: Self-contained, responsive 5-view single-page UI (`Noto Sans Thai`, sticky desktop sidebar + mobile `☰` slide-in drawer) powered by live `/api/v1/*` polling without resetting DOM state:
+  - `#overview` (**ภาพรวม**): Selected-station water level reading card (`ม.รทก.`), pastel alert/bank clearance pills, toggleable single/4-station comparison hydrograph, and 4 quick-select station summary cards.
+  - `#water` (**คลองบางบัว**): Illustrated SPU campus & canal waterway scene with day/night sky, animated 2-layer waves, simulated storm rain, `ม.รทก.` ruler, and collapsible trapezoidal canal cross-section panel (`หน้าตัดคลองและเกณฑ์อ้างอิง`).
+  - `#flow` (**โปรไฟล์การไหล 4 สถานี**): 4.2 km longitudinal canal profile SVG (`KBB-01 → KBB-04`) with reach `ΔH`, hydraulic slope, and Thai flow-direction status table.
+  - `#sensors` (**ข้อมูลย้อนหลัง & เซนเซอร์**): 4-station hardware health cards (`Battery V`, `Solar mA`, `4G RSSI`, `Sampling Mode`, `ToF µs`, `Air Temp °C`, 5-shot raw ultrasonic burst chips) and historical telemetry table.
+  - `#simulation` (**จำลองสถานการณ์**): Live scenario triggers (`น้ำไหลปกติ`, `พายุฝนต้นน้ำ`, `น้ำคลองลาดพร้าวหนุนย้อน`, `เดินเครื่องสูบน้ำปลายคลอง`), `TIME_SCALE` speed controls (`1x`–`600x`), per-node 4G outage/restore controls, and live mini cross-section preview.
 
 ---
 
@@ -24,7 +29,7 @@
 
 ```text
 ├── public/
-│   └── index.html              # Self-contained single-page web test console
+│   └── index.html              # Self-contained Civil - EmerFlood 5-view web interface
 ├── src/
 │   ├── config/
 │   │   └── stations.js         # Station metadata, elevations, chainage & device tokens
@@ -70,8 +75,8 @@ Optional environment variables:
 - `TIME_SCALE` (default `120`, range `1`–`3600`)
 - `TOKEN_KBB_01` .. `TOKEN_KBB_04` (device authentication tokens)
 
-### 4. Open Web Test Console
-Visit `http://localhost:3000` in your browser to watch live water levels and trigger `UPSTREAM_STORM`, `LAT_PHRAO_BACKWATER`, or `PUMP_ACTIVE`.
+### 4. Open Civil - EmerFlood Web Interface
+Visit `http://localhost:3000` in your browser to explore all 5 views (`#overview`, `#water`, `#flow`, `#sensors`, `#simulation`), watch live water levels along Khlong Bang Bua, and trigger `UPSTREAM_STORM`, `LAT_PHRAO_BACKWATER`, or `PUMP_ACTIVE`.
 
 ### 5. Run Automated Tests
 ```bash
@@ -84,7 +89,7 @@ npm test
 
 | Method | Path | Description |
 | :--- | :--- | :--- |
-| `GET` | `/` | Single-page Web Test Console (`public/index.html`) |
+| `GET` | `/` | Civil - EmerFlood 5-view web interface (`public/index.html`) |
 | `GET` | `/health` | Health check & active Node.js runtime version |
 | `POST` | `/api/v1/ingest/telemetry` | Authenticated batch ingestion (`X-Device-Token` header) |
 | `GET` | `/api/v1/stations` | Latest water level, freeboard, trend & hardware health for all 4 stations |
