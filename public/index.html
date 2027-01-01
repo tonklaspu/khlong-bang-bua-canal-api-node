@@ -1,0 +1,3484 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Civil - EmerFlood · ระบบติดตามและจำลองระดับน้ำคลองบางบัว</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400..800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23a21b57'/%3E%3Cpath d='M16 6.5C16 6.5 9.5 14.2 9.5 19.2a6.5 6.5 0 0 0 13 0C22.5 14.2 16 6.5 16 6.5Z' fill='none' stroke='%23ffffff' stroke-width='2.3' stroke-linejoin='round'/%3E%3Cpath d='M13.2 20.2a3.2 3.2 0 0 0 3.2 2.6' fill='none' stroke='%23fceaf3' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --background: #fff8fb;
+      --foreground: #2b1c26;
+      --card: #ffffff;
+      --card-foreground: var(--foreground);
+      --primary: #a21b57;
+      --primary-hover: #791242;
+      --primary-foreground: #ffffff;
+      --pink-soft: #fceaf3;
+      --muted: #65515e;
+      --border: #ebdbe4;
+      --control-border: #ae869a;
+      --radius: 0.75rem;
+
+      font-family: "Noto Sans Thai", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--foreground);
+      background: var(--background);
+      font-synthesis: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-width: 280px;
+      background: var(--background);
+      color: var(--foreground);
+      overflow-x: hidden;
+    }
+
+    button, select, input {
+      font: inherit;
+    }
+
+    button, select, input[type="range"] {
+      cursor: pointer;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    svg {
+      flex-shrink: 0;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 3px;
+    }
+
+    main:focus {
+      outline: none;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .skip-link {
+      position: fixed;
+      z-index: 2000;
+      top: 0.75rem;
+      left: 0.75rem;
+      transform: translateY(-160%);
+      background: var(--card);
+      border: 1px solid var(--primary);
+      padding: 0.65rem 0.95rem;
+      border-radius: 0.5rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+
+    .skip-link:focus {
+      transform: none;
+    }
+
+    /* Civil_Flood App Shell */
+    .app-shell {
+      display: grid;
+      grid-template-columns: 15rem minmax(0, 1fr);
+      min-height: 100dvh;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      min-height: 100dvh;
+      max-height: 100dvh;
+      overflow-y: auto;
+      padding: 1.4rem 0.85rem;
+      border-right: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand {
+      display: inline-flex;
+      gap: 0.7rem;
+      align-items: center;
+      text-decoration: none;
+      min-width: 0;
+    }
+
+    .sidebar > .brand {
+      width: 100%;
+      padding: 0 0.35rem 1.25rem;
+      margin-bottom: 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      width: 2.3rem;
+      height: 2.3rem;
+      border-radius: 0.55rem;
+      background: var(--primary);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand strong, .brand small {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .brand strong {
+      font-weight: 790;
+      font-size: 1.04rem;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: var(--foreground);
+    }
+
+    .brand small {
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 0.14rem;
+    }
+
+    .navigation {
+      display: grid;
+      gap: 0.275rem;
+    }
+
+    .nav-heading {
+      margin: 0 0 0.3rem;
+      padding-inline: 0.65rem;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .nav-heading-secondary {
+      margin-top: 1.25rem;
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      min-height: 2.75rem;
+      gap: 0.65rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+      color: var(--foreground);
+      font-size: 0.93rem;
+      font-weight: 550;
+      text-decoration: none;
+      border: none;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .nav-link:hover {
+      background: var(--background);
+    }
+
+    .nav-link[aria-current="page"] {
+      background: var(--pink-soft);
+      color: var(--primary-hover);
+      box-shadow: inset 3px 0 var(--primary);
+      font-weight: 750;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 1rem 0.5rem 0;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Workspace & Topbar */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      min-height: 4.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.55rem clamp(1rem, 3.1vw, 3rem);
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      min-width: 0;
+    }
+
+    .topbar-context {
+      font-size: 0.93rem;
+      color: var(--muted);
+      font-weight: 620;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mobile-menu-trigger,
+    .mobile-brand {
+      display: none;
+    }
+
+    .topbar-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .top-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.28rem 0.68rem;
+      border-radius: 2rem;
+      font-size: 0.81rem;
+      font-weight: 680;
+      border: 1px solid var(--border);
+      background: var(--background);
+      color: var(--foreground);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .top-pill-dot {
+      width: 0.48rem;
+      height: 0.48rem;
+      border-radius: 50%;
+      background: #15803d;
+    }
+
+    .top-pill[data-offline="true"] .top-pill-dot {
+      background: #b91c1c;
+    }
+
+    .top-pill-scenario {
+      background: var(--pink-soft);
+      border-color: #e6bfd2;
+      color: var(--primary-hover);
+    }
+
+    .main-content {
+      width: 100%;
+      max-width: 92rem;
+      margin-inline: auto;
+      padding: clamp(1.5rem, 3.5vw, 3rem) clamp(1rem, 3.1vw, 3rem) 2.75rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    /* Buttons & Controls */
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      min-height: 2.65rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--control-border);
+      color: var(--foreground);
+      background: var(--card);
+      font-size: 0.9rem;
+      font-weight: 680;
+      text-decoration: none;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .button:hover {
+      background: var(--pink-soft);
+      border-color: var(--primary);
+    }
+
+    .button-primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .button-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+      color: #ffffff;
+    }
+
+    .button-sm {
+      min-height: 2.15rem;
+      padding: 0.28rem 0.68rem;
+      font-size: 0.82rem;
+    }
+
+    .icon-button {
+      width: 2.65rem;
+      min-height: 2.65rem;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .button.mobile-menu-trigger,
+    .brand.mobile-brand {
+      display: none;
+    }
+
+    /* Mobile Drawer Sheet */
+    .sheet-overlay {
+      position: fixed;
+      z-index: 1001;
+      inset: 0;
+      background: rgba(43, 28, 38, 0.44);
+      animation: fade-in 160ms ease both;
+    }
+
+    .sheet-content {
+      position: fixed;
+      z-index: 1002;
+      inset: 0 auto 0 0;
+      width: min(20rem, 88vw);
+      max-height: 100dvh;
+      overflow-y: auto;
+      padding: 1.15rem 1rem;
+      background: var(--card);
+      box-shadow: 0 0 2.5rem rgba(43, 28, 38, 0.28);
+      animation: sheet-in 190ms ease-out both;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sheet-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      padding-bottom: 1rem;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    @keyframes fade-in {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes sheet-in {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(0); }
+    }
+
+    /* Page Stack & Headings */
+    .page-stack {
+      display: grid;
+      gap: 1.25rem;
+      min-width: 0;
+    }
+
+    .page-heading {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 0.85rem 1.25rem;
+      padding-bottom: 1.05rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-heading-copy {
+      min-width: 0;
+      flex: 1 1 18rem;
+    }
+
+    .page-heading h1 {
+      margin: 0 0 0.32rem;
+      font-size: clamp(1.9rem, 3.2vw, 2.6rem);
+      font-weight: 780;
+      line-height: 1.25;
+      letter-spacing: -0.025em;
+    }
+
+    .page-heading p,
+    .body-text {
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.62;
+      margin: 0;
+    }
+
+    .page-heading p svg,
+    .body-text svg {
+      display: inline-block;
+      vertical-align: text-bottom;
+      margin-right: 0.25rem;
+      color: var(--primary);
+    }
+
+    .field-inline {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      font-weight: 680;
+      font-size: 0.88rem;
+      color: var(--muted);
+      max-width: 100%;
+    }
+
+    .station-select {
+      min-height: 2.65rem;
+      max-width: 100%;
+      padding: 0.42rem 0.75rem;
+      border: 1px solid var(--control-border);
+      border-radius: 0.5rem;
+      background: var(--card);
+      color: var(--foreground);
+      font-weight: 650;
+      font-size: 0.9rem;
+    }
+
+    /* Panels & Cards */
+    .panel {
+      min-width: 0;
+      padding: clamp(1rem, 2.2vw, 1.55rem);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem 0.9rem;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.95rem;
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1.14rem;
+      font-weight: 760;
+    }
+
+    .small-text,
+    .muted {
+      color: var(--muted);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    /* Status Pills */
+    .status-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.42rem;
+      align-items: center;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      width: fit-content;
+      gap: 0.35rem;
+      padding: 0.25rem 0.68rem;
+      border-radius: 2rem;
+      font-weight: 700;
+      font-size: 0.82rem;
+      line-height: 1.42;
+      white-space: nowrap;
+    }
+
+    .status-normal {
+      background: #e6f4ed;
+      color: #15604b;
+    }
+
+    .status-warning {
+      background: #fff0d1;
+      color: #754508;
+    }
+
+    .status-critical {
+      background: #fce8ee;
+      color: #9b2041;
+    }
+
+    .status-neutral {
+      background: #edf2f6;
+      color: #40576a;
+    }
+
+    /* View 1: Overview */
+    .overview-grid {
+      min-width: 0;
+      display: grid;
+      grid-template-columns: minmax(17rem, 1fr) minmax(0, 1.65fr);
+      gap: 1.1rem;
+      align-items: stretch;
+    }
+
+    .reading-card {
+      border-top: 3px solid var(--primary);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .station-label {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+      min-width: 0;
+      font-weight: 720;
+      font-size: 1rem;
+    }
+
+    .station-label svg {
+      color: var(--primary);
+    }
+
+    .station-label span {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-weight: 550;
+    }
+
+    .reading {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem 0.6rem;
+      align-items: baseline;
+      margin: 0.5rem 0 0.55rem;
+    }
+
+    .reading strong {
+      font-size: clamp(2.85rem, 5.5vw, 4.2rem);
+      letter-spacing: -0.05em;
+      line-height: 1.1;
+      color: var(--primary);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reading strong.no-reading {
+      font-size: 1.65rem;
+      letter-spacing: 0;
+      color: var(--muted);
+    }
+
+    .reading > span {
+      color: var(--muted);
+      font-weight: 680;
+      font-size: 1rem;
+    }
+
+    .reading-meta {
+      margin: 1rem 0 0;
+      display: grid;
+      gap: 0.55rem;
+      padding-top: 0.9rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .reading-meta > div {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.15rem 0.65rem;
+      font-size: 0.88rem;
+    }
+
+    .reading-meta dt {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      color: var(--muted);
+    }
+
+    .reading-meta dd {
+      margin: 0;
+      font-weight: 680;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .text-link {
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.9rem;
+      font-weight: 720;
+      text-decoration: none;
+      background: none;
+      border: none;
+      padding: 0;
+      margin-top: auto;
+      padding-top: 1rem;
+    }
+
+    .text-link:hover {
+      color: var(--primary-hover);
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+    }
+
+    .range-options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.38rem;
+    }
+
+    .range-options button {
+      min-height: 2.25rem;
+      padding: 0.32rem 0.75rem;
+      background: var(--card);
+      border: 1px solid var(--control-border);
+      border-radius: 0.5rem;
+      color: var(--foreground);
+      font-size: 0.85rem;
+      font-weight: 650;
+    }
+
+    .range-options button[aria-pressed="true"] {
+      background: var(--pink-soft);
+      border-color: var(--primary);
+      color: var(--primary-hover);
+      font-weight: 750;
+    }
+
+    .chart-frame {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+      background: #fffdfd;
+      padding: 0.5rem;
+      overflow: hidden;
+    }
+
+    .chart-frame svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1rem;
+      margin-top: 0.7rem;
+      font-size: 0.83rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chart-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+    }
+
+    .legend-dot {
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* 4-Station Summary Strip */
+    .station-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.9rem;
+    }
+
+    .station-mini-card {
+      text-align: left;
+      padding: 1rem 1.05rem;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 0.48rem;
+      min-width: 0;
+      transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+
+    .station-mini-card:hover {
+      border-color: var(--control-border);
+      background: #fffcfd;
+    }
+
+    .station-mini-card[aria-pressed="true"] {
+      border-color: var(--primary);
+      box-shadow: inset 0 3px 0 var(--primary);
+      background: #fffafd;
+    }
+
+    .mini-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .mini-card-code {
+      font-weight: 780;
+      font-size: 0.92rem;
+      color: var(--primary);
+    }
+
+    .mini-card-name {
+      font-size: 0.87rem;
+      font-weight: 650;
+      color: var(--foreground);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-card-reading {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--foreground);
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .mini-card-reading small {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 0.25rem;
+    }
+
+    .mini-card-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* View 2: Waterway Scene & Cross-Section (Civil_Flood WaterwayScene) */
+    .waterway-scene {
+      margin: 0;
+      padding: clamp(0.9rem, 2.4vw, 1.55rem);
+      color: var(--card-foreground);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .waterway-heading {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.7rem 1.4rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .waterway-heading h2 {
+      margin: 0;
+      font-size: clamp(1.12rem, 2vw, 1.45rem);
+      font-weight: 760;
+    }
+
+    .waterway-date {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    .waterway-reading {
+      color: var(--muted);
+      font-size: 0.9rem;
+      text-align: right;
+    }
+
+    .waterway-reading p {
+      margin: 0.12rem 0;
+    }
+
+    .waterway-reading strong {
+      color: var(--foreground);
+    }
+
+    .waterway-reading .waterway-value {
+      margin-right: 0.2rem;
+      color: var(--primary);
+      font-size: clamp(1.85rem, 3.8vw, 2.9rem);
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      letter-spacing: -0.035em;
+    }
+
+    .waterway-drawing {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: hidden;
+      border-radius: var(--radius);
+      --sky-top: #101d37;
+      --sky-bottom: #52798a;
+      --sun: #fff0ce;
+      --far: #334c61;
+      --facade: #c1cdd0;
+      --side: #667b88;
+      --glass: #243d50;
+      --rooflight: #d5d9d8;
+      --window: #f4d69a;
+      --tree: #315c55;
+      --tree2: #426c5d;
+      --roof: #4e5359;
+      --pavement: #929a98;
+      --rail: #b1bfc2;
+      --wall-top: #667a80;
+      --water-top: #4eb1c1;
+      --water-middle: #246a89;
+      --water-front: #96e5eb;
+    }
+
+    .waterway-drawing[data-day="true"] {
+      --sky-top: #7ab5d5;
+      --sky-bottom: #e1edf0;
+      --sun: #fff3be;
+      --far: #9db5be;
+      --facade: #f4f3eb;
+      --side: #a6b6bf;
+      --glass: #527e98;
+      --rooflight: #fff9e8;
+      --window: #91b9cf;
+      --tree: #43866a;
+      --tree2: #75a47b;
+      --roof: #596b70;
+      --pavement: #c4c8bc;
+      --rail: #f2f2e8;
+      --wall-top: #9da59d;
+      --water-top: #6ab9c4;
+      --water-middle: #37869b;
+      --water-front: #b5eaed;
+    }
+
+    .waterway-drawing[data-raining="true"] {
+      --sky-top: #1a2b41;
+      --sky-bottom: #506e7b;
+    }
+
+    .waterway-drawing[data-raining="true"][data-day="true"] {
+      --sky-top: #657e93;
+      --sky-bottom: #b3c6cf;
+    }
+
+    .waterway-tick {
+      fill: #e0eff5;
+      font-size: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .waterway-surface {
+      transform: translateY(var(--water-y, 290px));
+    }
+
+    .waterway-wave {
+      animation: waterway-current 9s linear infinite paused;
+    }
+
+    .waterway-wave-back {
+      animation-direction: reverse;
+    }
+
+    .waterway-wave-front {
+      opacity: 0.58;
+      animation-duration: 6s;
+      animation-delay: -1.2s;
+    }
+
+    .waterway-flow {
+      --current-travel: -240px;
+      animation: waterway-current 6s linear infinite paused;
+    }
+
+    .waterway-glints {
+      fill: none;
+      stroke: #c1edf8;
+      stroke-opacity: 0.62;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+    }
+
+    .rain-drop {
+      stroke: #d7f0fa;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      opacity: 0.62;
+      animation: rain-fall 0.85s linear infinite paused;
+    }
+
+    .waterway-drawing[data-moving="true"] .waterway-surface {
+      transition: transform 0.75s ease;
+    }
+
+    .waterway-drawing[data-moving="true"] .waterway-wave,
+    .waterway-drawing[data-moving="true"] .waterway-flow,
+    .waterway-drawing[data-moving="true"] .rain-drop {
+      animation-play-state: running;
+    }
+
+    @keyframes waterway-current {
+      to { transform: translateX(var(--current-travel)); }
+    }
+
+    @keyframes rain-fall {
+      from { transform: translate(8px, -24px); }
+      to { transform: translate(-12px, 56px); }
+    }
+
+    .waterway-caption {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.8rem 1rem;
+      margin-top: 0.85rem;
+    }
+
+    .waterway-caption p {
+      margin: 0.15rem 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .waterway-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 1.1rem;
+      margin-bottom: 0.25rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    .waterway-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .waterway-legend i {
+      display: inline-block;
+      width: 1rem;
+      border-top: 2.5px solid #176b89;
+    }
+
+    .waterway-legend .waterway-bank-mark {
+      border-top: 2.5px dashed #85550b;
+    }
+
+    .waterway-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.8rem;
+    }
+
+    .waterway-live-state {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--muted);
+      font-size: 0.87rem;
+      font-weight: 600;
+    }
+
+    /* Cross-Section Details Panel */
+    .waterway-profile-details summary {
+      min-height: 2.4rem;
+      padding-block: 0.35rem;
+      cursor: pointer;
+      font-weight: 760;
+      font-size: 1.08rem;
+    }
+
+    .waterway-profile-details[open] summary {
+      margin-bottom: 1rem;
+    }
+
+    .water-figure {
+      margin: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(14rem, 1fr);
+      gap: 0.9rem 1.25rem;
+      align-items: start;
+    }
+
+    .water-profile {
+      width: 100%;
+      height: auto;
+      display: block;
+      --sky-top: #1b4654;
+      --sky-lower: #37737d;
+      --sky-light: #b0e1d5;
+      --sky-cloud: #b7ded7;
+      --sky-horizon: #6a9c9a;
+      background: #132f42;
+      border: 1px solid #274759;
+      border-radius: 0.85rem;
+      box-shadow: 0 6px 18px rgba(22, 53, 72, 0.1);
+    }
+
+    .water-profile[data-weather="wet"] {
+      --sky-top: #243a53;
+      --sky-lower: #436679;
+      --sky-light: #90b2c3;
+      --sky-cloud: #a9c0ce;
+      --sky-horizon: #779baf;
+    }
+
+    .water-axis-unit,
+    .water-axis-tick {
+      fill: #c8dce6;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .water-axis-unit {
+      font-weight: 700;
+    }
+
+    .water-ripple {
+      fill: none;
+      stroke-width: 2;
+      animation: water-ripple 6s linear infinite paused;
+    }
+
+    .water-ripple-front {
+      stroke: #d4f9fc;
+      stroke-opacity: 0.82;
+    }
+
+    .water-ripple-back {
+      stroke: #a0e6f4;
+      stroke-opacity: 0.45;
+      animation-duration: 10s;
+      animation-direction: reverse;
+    }
+
+    .water-profile[data-water-motion="true"] .water-ripple {
+      animation-play-state: running;
+    }
+
+    @keyframes water-ripple {
+      to { transform: translateX(-72px); }
+    }
+
+    .water-profile-readout {
+      min-width: 0;
+    }
+
+    .water-readout-label {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 680;
+    }
+
+    .water-profile-readout .reading strong {
+      font-size: clamp(2.4rem, 4.2vw, 3.4rem);
+    }
+
+    .water-bank-readout {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      margin: 0.25rem 0 0;
+      padding: 0.42rem 0.65rem;
+      border-radius: 0.45rem;
+      background: #e8f2f5;
+      color: #235468;
+      font-size: 0.9rem;
+      font-weight: 650;
+    }
+
+    .water-bank-readout[data-kind="above"] {
+      background: #fce8ee;
+      color: #8a2341;
+    }
+
+    .water-reference-list {
+      margin: 0.75rem 0 0;
+      font-size: 0.88rem;
+    }
+
+    .water-reference-list > div {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.2rem 0.6rem;
+      flex-wrap: wrap;
+      padding: 0.44rem 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .water-reference-list dt {
+      display: flex;
+      align-items: center;
+      gap: 0.42rem;
+      color: var(--muted);
+    }
+
+    .water-reference-list dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+      font-weight: 720;
+    }
+
+    .water-reference-mark {
+      display: inline-block;
+      width: 0.95rem;
+      border-top: 2.2px dashed var(--reference-color, #526879);
+    }
+
+    .water-weather {
+      display: flex;
+      gap: 0.55rem;
+      align-items: flex-start;
+      margin-top: 0.8rem;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+      background: var(--background);
+      color: var(--muted);
+      font-size: 0.83rem;
+      line-height: 1.52;
+    }
+
+    .water-weather[data-weather="wet"] {
+      background: #e7f4fa;
+      border-color: #bedce8;
+      color: #185775;
+    }
+
+    /* View 3: Longitudinal Flow & Data Tables */
+    .longitudinal-frame {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      background: #f4f8fb;
+      padding: 0.5rem;
+      overflow: hidden;
+    }
+
+    .longitudinal-frame svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 0.65rem;
+    }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .data-table th,
+    .data-table td {
+      padding: 0.75rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .data-table thead th {
+      background: var(--pink-soft);
+      color: var(--foreground);
+      font-weight: 740;
+    }
+
+    .data-table small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.77rem;
+    }
+
+    /* View 4: Sensor Diagnostics */
+    .sensor-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .sensor-diag-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--card);
+      padding: 1.1rem 1.2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      min-width: 0;
+    }
+
+    .sensor-diag-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+    }
+
+    .sensor-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    .metric-tile {
+      background: var(--background);
+      border: 1px solid var(--border);
+      border-radius: 0.55rem;
+      padding: 0.55rem 0.68rem;
+      min-width: 0;
+    }
+
+    .metric-tile span {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .metric-tile strong {
+      display: block;
+      font-size: 0.98rem;
+      font-weight: 760;
+      font-variant-numeric: tabular-nums;
+      margin-top: 0.12rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .burst-box {
+      border-top: 1px solid var(--border);
+      padding-top: 0.7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .burst-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.38rem;
+    }
+
+    .shot-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.2rem 0.55rem;
+      border-radius: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 680;
+      font-variant-numeric: tabular-nums;
+      background: #eef6fa;
+      color: #164e63;
+      border: 1px solid #cbe2ee;
+    }
+
+    .shot-chip-spike {
+      background: #fff0d1;
+      color: #754508;
+      border-color: #eed092;
+      text-decoration: line-through;
+    }
+
+    .shot-chip-invalid {
+      background: #fce8ee;
+      color: #9b2041;
+      border-color: #f3bccb;
+      text-decoration: line-through;
+    }
+
+    /* View 5: Simulation Controls (Civil_Flood SimulationPage) */
+    .simulation-banner {
+      margin: 0;
+      border: 1px solid #e7c3d4;
+      background: var(--pink-soft);
+      padding: 0.75rem 0.95rem;
+      border-radius: 0.65rem;
+      color: var(--primary-hover);
+      font-size: 0.92rem;
+      line-height: 1.55;
+    }
+
+    .simulation-banner svg {
+      display: inline-block;
+      vertical-align: text-bottom;
+      margin-right: 0.42rem;
+    }
+
+    .simulation-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.95fr);
+      gap: 1.1rem;
+      align-items: start;
+    }
+
+    .scenario-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+
+    .scenario-choice {
+      text-align: left;
+      padding: 0.85rem 0.95rem;
+      border-radius: 0.65rem;
+      border: 1px solid var(--control-border);
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      transition: background 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .scenario-choice:hover {
+      background: var(--background);
+      border-color: var(--primary);
+    }
+
+    .scenario-choice[aria-pressed="true"] {
+      background: var(--pink-soft);
+      border-color: var(--primary);
+      box-shadow: inset 0 0 0 1px var(--primary);
+    }
+
+    .scenario-choice strong {
+      font-size: 0.96rem;
+      font-weight: 760;
+      color: var(--foreground);
+    }
+
+    .scenario-choice[aria-pressed="true"] strong {
+      color: var(--primary-hover);
+    }
+
+    .scenario-choice small {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.42;
+    }
+
+    .slider-field {
+      margin-top: 1.1rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .slider-field label {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.45rem;
+      font-size: 0.93rem;
+      font-weight: 720;
+    }
+
+    .slider-value {
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 1.35rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-field input[type="range"] {
+      display: block;
+      width: 100%;
+      margin: 0.55rem 0 0.35rem;
+      accent-color: var(--primary);
+    }
+
+    .speed-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.42rem;
+      margin-top: 0.55rem;
+    }
+
+    .node-fault-list {
+      list-style: none;
+      margin: 0.5rem 0 0;
+      padding: 0;
+    }
+
+    .node-fault-list li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem 0.75rem;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .node-fault-list li:last-child {
+      border-bottom: none;
+    }
+
+    .scenario-figure {
+      margin: 0;
+    }
+
+    .scenario-figure svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 0.8rem;
+      border: 1px solid var(--border);
+    }
+
+    .scenario-figure figcaption {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem 1rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 0.6rem;
+    }
+
+    .scenario-figure figcaption span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 66rem) {
+      .app-shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .sidebar,
+      .topbar-context {
+        display: none;
+      }
+      .button.mobile-menu-trigger,
+      .brand.mobile-brand {
+        display: inline-flex;
+      }
+      .station-summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 52rem) {
+      .overview-grid,
+      .water-figure,
+      .simulation-grid,
+      .sensor-cards-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .water-profile-readout {
+        grid-row: 1;
+      }
+    }
+
+    @media (max-width: 39rem) {
+      .topbar {
+        min-height: 4rem;
+        padding-inline: 0.85rem;
+        gap: 0.5rem;
+      }
+      .top-pill-clock,
+      .top-pill-online {
+        display: none;
+      }
+      .brand-icon {
+        width: 2.1rem;
+        height: 2.1rem;
+      }
+      .brand strong {
+        font-size: 0.98rem;
+      }
+      .brand small {
+        font-size: 0.75rem;
+      }
+      .main-content {
+        padding: 1.15rem 0.9rem 2.2rem;
+      }
+      .station-summary-grid,
+      .scenario-cards {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .sensor-metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .waterway-reading {
+        text-align: left;
+      }
+      .field-inline {
+        width: 100%;
+      }
+      .station-select {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+      }
+      .waterway-drawing .waterway-surface {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">ข้ามไปยังเนื้อหาหลัก</a>
+
+  <div class="app-shell">
+    <!-- Desktop Sticky Left Sidebar -->
+    <aside class="sidebar" aria-label="แถบนำทางด้านข้าง">
+      <a href="#overview" class="brand" data-nav-target="overview">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>Civil - EmerFlood</strong>
+          <small>คลองบางบัว · ศรีปทุม บางเขน</small>
+        </span>
+      </a>
+
+      <nav class="navigation" aria-label="เมนูหลัก">
+        <p class="nav-heading">ติดตามสถานการณ์</p>
+        <a href="#overview" class="nav-link" data-route="overview" aria-current="page">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+          ภาพรวม
+        </a>
+        <a href="#water" class="nav-link" data-route="water">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          คลองบางบัว
+        </a>
+        <a href="#flow" class="nav-link" data-route="flow">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/></svg>
+          โปรไฟล์การไหล 4 สถานี
+        </a>
+        <a href="#sensors" class="nav-link" data-route="sensors">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+          ข้อมูลย้อนหลัง &amp; เซนเซอร์
+        </a>
+
+        <p class="nav-heading nav-heading-secondary">เครื่องมือ</p>
+        <a href="#simulation" class="nav-link" data-route="simulation">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
+          จำลองสถานการณ์
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        ระบบข้อมูลโทรมาตร 4 สถานี<br />
+        อัปเดตข้อมูลสดทุก 1.5 วินาที
+      </div>
+    </aside>
+
+    <!-- Mobile Slide-In Sheet Drawer -->
+    <div id="mobile-drawer" hidden>
+      <div class="sheet-overlay" id="drawer-overlay"></div>
+      <div class="sheet-content" role="dialog" aria-modal="true" aria-label="เมนูนำทาง">
+        <div class="sheet-heading">
+          <a href="#overview" class="brand" data-nav-target="overview">
+            <span class="brand-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+            </span>
+            <span class="brand-text">
+              <strong>Civil - EmerFlood</strong>
+              <small>คลองบางบัว · ศรีปทุม บางเขน</small>
+            </span>
+          </a>
+          <button type="button" class="button icon-button" id="drawer-close-btn" aria-label="ปิดเมนู">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <nav class="navigation" aria-label="เมนูด้านข้าง">
+          <p class="nav-heading">ติดตามสถานการณ์</p>
+          <a href="#overview" class="nav-link" data-route="overview" data-drawer-link="true">ภาพรวม</a>
+          <a href="#water" class="nav-link" data-route="water" data-drawer-link="true">คลองบางบัว</a>
+          <a href="#flow" class="nav-link" data-route="flow" data-drawer-link="true">โปรไฟล์การไหล 4 สถานี</a>
+          <a href="#sensors" class="nav-link" data-route="sensors" data-drawer-link="true">ข้อมูลย้อนหลัง &amp; เซนเซอร์</a>
+          <p class="nav-heading nav-heading-secondary">เครื่องมือ</p>
+          <a href="#simulation" class="nav-link" data-route="simulation" data-drawer-link="true">จำลองสถานการณ์</a>
+        </nav>
+      </div>
+    </div>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="button icon-button mobile-menu-trigger" id="mobile-menu-btn" aria-label="เปิดเมนู">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <a href="#overview" class="brand mobile-brand" data-nav-target="overview">
+            <span class="brand-icon" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+            </span>
+            <span class="brand-text">
+              <strong>Civil - EmerFlood</strong>
+              <small>คลองบางบัว · ศรีปทุม</small>
+            </span>
+          </a>
+          <span class="topbar-context">ระบบจำลองและติดตามระดับน้ำคลองบางบัว · มหาวิทยาลัยศรีปทุม วิทยาเขตบางเขน</span>
+        </div>
+
+        <div class="topbar-pills">
+          <span class="top-pill top-pill-clock" id="top-sim-clock">เวลาจำลอง --:-- น.</span>
+          <span class="top-pill top-pill-online" id="top-online-pill" data-offline="false">
+            <span class="top-pill-dot"></span>
+            <span id="top-online-text">ออนไลน์ --/4</span>
+          </span>
+          <span class="top-pill top-pill-scenario" id="top-scenario-pill">น้ำไหลปกติ · 120x</span>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content" tabindex="-1">
+        <!-- ============================================================== -->
+        <!-- VIEW 1: ภาพรวม (#overview)                                     -->
+        <!-- ============================================================== -->
+        <section id="view-overview" class="page-stack" data-view="overview">
+          <div class="page-heading">
+            <div class="page-heading-copy">
+              <h1>ภาพรวมระดับน้ำคลองบางบัว</h1>
+              <p>ติดตามระดับน้ำเทียบตลิ่ง แนวโน้มการเปลี่ยนแปลง และเปรียบเทียบคลื่นน้ำทั้ง 4 สถานีตลอดระยะ 4.2 กม.</p>
+            </div>
+            <label class="field-inline">
+              <span>สถานีจุดวัด</span>
+              <select class="station-select" data-station-select aria-label="เลือกสถานีในหน้าภาพรวม">
+                <option value="KBB-01">KBB-01 · ถนนวิภาวดีรังสิต (ต้นน้ำ)</option>
+                <option value="KBB-02">KBB-02 · วัดบางบัว (พื้นที่ตลิ่งต่ำ)</option>
+                <option value="KBB-03">KBB-03 · ถนนพหลโยธิน (BTS บางบัว)</option>
+                <option value="KBB-04">KBB-04 · ประตูระบายน้ำคลองลาดพร้าว</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="overview-grid">
+            <!-- Left Reading Card -->
+            <article class="panel reading-card">
+              <div class="station-label">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                <strong id="ov-station-name">คลองบางบัว - ถนนวิภาวดีรังสิต (ต้นน้ำ)</strong>
+                <span id="ov-station-code">KBB-01 · กม. 0.20</span>
+              </div>
+
+              <div class="reading">
+                <strong id="ov-water-level">--</strong>
+                <span>ม.รทก.</span>
+              </div>
+
+              <div class="status-group">
+                <span class="status-pill status-neutral" id="ov-status-pill">รอรับข้อมูล</span>
+                <span class="status-pill status-neutral" id="ov-bank-pill">เทียบตลิ่ง -- ม.</span>
+              </div>
+
+              <dl class="reading-meta">
+                <div>
+                  <dt>เวลาจำลองตรวจวัด</dt>
+                  <dd id="ov-measured-at">--</dd>
+                </div>
+                <div>
+                  <dt>แนวโน้มระดับน้ำ</dt>
+                  <dd id="ov-rise-rate">--</dd>
+                </div>
+                <div>
+                  <dt>ระดับตลิ่ง / ท้องคลอง</dt>
+                  <dd id="ov-bank-bed">--</dd>
+                </div>
+                <div>
+                  <dt>สถานะการส่งข้อมูล</dt>
+                  <dd id="ov-conn-mode">--</dd>
+                </div>
+              </dl>
+
+              <a href="#water" class="text-link" data-nav-target="water">
+                ดูภาพจำลองระดับน้ำเทียบตลิ่งคลองบางบัว →
+              </a>
+            </article>
+
+            <!-- Right Multi-Station Hydrograph Panel -->
+            <article class="panel" data-component="Multi-Station Hydrograph">
+              <div class="panel-header">
+                <h2>ระดับน้ำเปรียบเทียบตามเวลา</h2>
+                <div class="range-options" role="group" aria-label="โหมดแสดงเส้นกราฟ">
+                  <button type="button" id="chart-mode-selected" aria-pressed="false">เฉพาะสถานีที่เลือก</button>
+                  <button type="button" id="chart-mode-all" aria-pressed="true">เปรียบเทียบ 4 สถานี</button>
+                </div>
+              </div>
+
+              <div class="chart-frame">
+                <svg id="overview-chart-svg" viewBox="0 0 680 268" role="img" aria-label="Multi-Station Hydrograph กราฟระดับน้ำตามเวลา"></svg>
+              </div>
+
+              <div class="chart-legend" id="overview-chart-legend"></div>
+            </article>
+          </div>
+
+          <!-- 4-Card Station Quick Selector -->
+          <div class="station-summary-grid" id="overview-station-cards" role="group" aria-label="การ์ดสรุป 4 สถานี">
+            <button type="button" class="station-mini-card" data-select-card="KBB-01" aria-pressed="true">
+              <div class="mini-card-top"><span class="mini-card-code">KBB-01</span><span class="status-pill status-neutral" data-mini-status="KBB-01">--</span></div>
+              <div class="mini-card-name">ถนนวิภาวดีรังสิต (ต้นน้ำ)</div>
+              <div class="mini-card-reading"><span data-mini-level="KBB-01">--</span><small>ม.รทก.</small></div>
+              <div class="mini-card-foot"><span>กม. 0.20</span><span data-mini-bank="KBB-01">ตลิ่ง +1.60 ม.</span></div>
+            </button>
+            <button type="button" class="station-mini-card" data-select-card="KBB-02" aria-pressed="false">
+              <div class="mini-card-top"><span class="mini-card-code">KBB-02</span><span class="status-pill status-neutral" data-mini-status="KBB-02">--</span></div>
+              <div class="mini-card-name">วัดบางบัว (พื้นที่ตลิ่งต่ำ)</div>
+              <div class="mini-card-reading"><span data-mini-level="KBB-02">--</span><small>ม.รทก.</small></div>
+              <div class="mini-card-foot"><span>กม. 1.50</span><span data-mini-bank="KBB-02">ตลิ่ง +1.40 ม.</span></div>
+            </button>
+            <button type="button" class="station-mini-card" data-select-card="KBB-03" aria-pressed="false">
+              <div class="mini-card-top"><span class="mini-card-code">KBB-03</span><span class="status-pill status-neutral" data-mini-status="KBB-03">--</span></div>
+              <div class="mini-card-name">ถนนพหลโยธิน (BTS บางบัว)</div>
+              <div class="mini-card-reading"><span data-mini-level="KBB-03">--</span><small>ม.รทก.</small></div>
+              <div class="mini-card-foot"><span>กม. 2.80</span><span data-mini-bank="KBB-03">ตลิ่ง +1.50 ม.</span></div>
+            </button>
+            <button type="button" class="station-mini-card" data-select-card="KBB-04" aria-pressed="false">
+              <div class="mini-card-top"><span class="mini-card-code">KBB-04</span><span class="status-pill status-neutral" data-mini-status="KBB-04">--</span></div>
+              <div class="mini-card-name">ประตูระบายน้ำคลองลาดพร้าว</div>
+              <div class="mini-card-reading"><span data-mini-level="KBB-04">--</span><small>ม.รทก.</small></div>
+              <div class="mini-card-foot"><span>กม. 4.10</span><span data-mini-bank="KBB-04">ตลิ่ง +1.55 ม.</span></div>
+            </button>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- VIEW 2: คลองบางบัว (#water)                                    -->
+        <!-- ============================================================== -->
+        <section id="view-water" class="page-stack" data-view="water" hidden>
+          <div class="page-heading">
+            <div class="page-heading-copy">
+              <h1>คลองบางบัว</h1>
+              <p>ภาพจำลองระดับน้ำเทียบตลิ่งและหน้าตัดคลองอ้างอิงรายสถานี บริเวณมหาวิทยาลัยศรีปทุม บางเขน</p>
+            </div>
+            <label class="field-inline">
+              <span>สถานีจุดวัด</span>
+              <select class="station-select" data-station-select aria-label="เลือกสถานีในหน้าคลองบางบัว">
+                <option value="KBB-01">KBB-01 · ถนนวิภาวดีรังสิต (ต้นน้ำ)</option>
+                <option value="KBB-02">KBB-02 · วัดบางบัว (พื้นที่ตลิ่งต่ำ)</option>
+                <option value="KBB-03">KBB-03 · ถนนพหลโยธิน (BTS บางบัว)</option>
+                <option value="KBB-04">KBB-04 · ประตูระบายน้ำคลองลาดพร้าว</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Illustrated Waterway Scene (Civil_Flood WaterwayScene) -->
+          <figure class="waterway-scene">
+            <div class="waterway-heading">
+              <div>
+                <h2 id="ws-title">ระดับน้ำเทียบตลิ่ง · KBB-01</h2>
+                <p class="waterway-date" id="ws-date">ตรวจวัด --</p>
+              </div>
+              <div class="waterway-reading">
+                <p><strong class="waterway-value" id="ws-value">--</strong> ม.รทก.</p>
+                <p id="ws-bank-compare">เทียบตลิ่ง --</p>
+              </div>
+            </div>
+
+            <svg id="waterway-drawing" class="waterway-drawing" viewBox="0 0 960 440" role="img" aria-label="ภาพประกอบคลองบางบัวและมหาวิทยาลัยศรีปทุม" data-day="true" data-raining="false" data-moving="true">
+              <defs>
+                <linearGradient id="ws-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--sky-top)" />
+                  <stop offset="100%" stop-color="var(--sky-bottom)" />
+                </linearGradient>
+                <radialGradient id="ws-glow">
+                  <stop offset="0%" stop-color="var(--sun)" stop-opacity="0.5" />
+                  <stop offset="100%" stop-color="var(--sun)" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="ws-wall" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--wall-top)" />
+                  <stop offset="100%" stop-color="#253948" />
+                </linearGradient>
+                <linearGradient id="ws-water-back" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="220">
+                  <stop offset="0%" stop-color="var(--water-top)" />
+                  <stop offset="42%" stop-color="var(--water-middle)" />
+                  <stop offset="100%" stop-color="#14354d" />
+                </linearGradient>
+                <linearGradient id="ws-water-front" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="220">
+                  <stop offset="0%" stop-color="var(--water-front)" />
+                  <stop offset="42%" stop-color="var(--water-middle)" />
+                  <stop offset="100%" stop-color="#14354d" />
+                </linearGradient>
+                <pattern id="ws-wall-pattern" width="84" height="34" patternUnits="userSpaceOnUse">
+                  <path d="M0 0H84M42 0V34" fill="none" stroke="#d7dfe0" stroke-opacity="0.18" />
+                </pattern>
+                <pattern id="ws-ripples" width="240" height="74" patternUnits="userSpaceOnUse">
+                  <path class="waterway-glints" d="M8 16h27m5 0h9m37 13h37m36-18h22m16 12h34M24 52h38m6 0h12m22 9h32m24-16h24m29 16h19" />
+                </pattern>
+              </defs>
+
+              <!-- Sky & Sun/Stars -->
+              <rect width="960" height="440" fill="url(#ws-sky)" />
+              <g id="ws-stars" fill="#dcefff" opacity="0.75" hidden>
+                <circle cx="42" cy="30" r="1.5"/><circle cx="110" cy="22" r="1.1"/><circle cx="332" cy="36" r="1.5"/>
+                <circle cx="380" cy="78" r="1.1"/><circle cx="470" cy="28" r="1.5"/><circle cx="560" cy="60" r="1.1"/>
+                <circle cx="620" cy="24" r="1.5"/><circle cx="745" cy="34" r="1.2"/><circle cx="905" cy="44" r="1.5"/>
+              </g>
+              <g id="ws-sun-group">
+                <circle cx="808" cy="68" r="66" fill="url(#ws-glow)" />
+                <circle cx="808" cy="68" r="22" fill="var(--sun)" />
+              </g>
+
+              <!-- Distant Skyline -->
+              <g fill="var(--far)" opacity="0.68">
+                <rect x="0" y="172" width="42" height="72"/><rect x="48" y="138" width="42" height="106"/>
+                <rect x="96" y="165" width="42" height="79"/><rect x="144" y="114" width="42" height="130"/>
+                <rect x="192" y="142" width="42" height="102"/><rect x="240" y="158" width="42" height="86"/>
+                <rect x="288" y="122" width="42" height="122"/><rect x="336" y="168" width="42" height="76"/>
+                <rect x="384" y="134" width="42" height="110"/><rect x="432" y="162" width="42" height="82"/>
+                <rect x="480" y="112" width="42" height="132"/><rect x="528" y="166" width="42" height="78"/>
+                <rect x="576" y="148" width="42" height="96"/><rect x="624" y="132" width="42" height="112"/>
+                <rect x="672" y="160" width="42" height="84"/><rect x="720" y="174" width="42" height="70"/>
+                <rect x="768" y="134" width="42" height="110"/><rect x="816" y="148" width="42" height="96"/>
+                <rect x="864" y="170" width="42" height="74"/><rect x="912" y="140" width="42" height="104"/>
+              </g>
+
+              <!-- SPU Campus Main Building + Inline Vector SPU Emblem -->
+              <g aria-hidden="true">
+                <path d="M72 48L91 36H283L296 48Z" fill="var(--rooflight)" />
+                <rect x="72" y="48" width="222" height="150" fill="var(--facade)" />
+                <path d="M294 48L315 60V202L294 210Z" fill="var(--side)" />
+                <g fill="var(--glass)">
+                  <rect x="82" y="58" width="200" height="4.5"/><rect x="82" y="68" width="200" height="4.5"/>
+                  <rect x="82" y="78" width="200" height="4.5"/><rect x="82" y="88" width="200" height="4.5"/>
+                  <rect x="82" y="98" width="200" height="4.5"/><rect x="82" y="108" width="200" height="4.5"/>
+                  <rect x="82" y="118" width="200" height="4.5"/><rect x="82" y="128" width="200" height="4.5"/>
+                  <rect x="82" y="138" width="200" height="4.5"/><rect x="82" y="148" width="200" height="4.5"/>
+                  <rect x="82" y="158" width="200" height="4.5"/><rect x="82" y="168" width="200" height="4.5"/>
+                  <rect x="82" y="178" width="200" height="4.5"/><rect x="82" y="188" width="200" height="4.5"/>
+                </g>
+                <rect x="71" y="198" width="224" height="46" fill="#a66a60" />
+                <path d="M87 203h51v41H87zM153 206h60v38h-60zM228 203h50v41h-50z" fill="var(--glass)" />
+                <rect x="146" y="198" width="73" height="6.5" rx="2" fill="#ed4c91" />
+                <!-- Inline Vector SPU Billboard (Zero External Asset Requests) -->
+                <rect x="120" y="60" width="126" height="76" rx="5" fill="#ffffff" stroke="#ebdbe4" stroke-width="1.5" />
+                <rect x="128" y="68" width="110" height="38" rx="4" fill="#fceaf3" />
+                <text x="183" y="94" text-anchor="middle" fill="#a21b57" font-size="24" font-weight="800" letter-spacing="1">SPU</text>
+                <text x="183" y="123" text-anchor="middle" fill="#65515e" font-size="11.5" font-weight="700">ศรีปทุม บางเขน</text>
+
+                <!-- Adjacent Campus Wing -->
+                <rect x="320" y="136" width="138" height="108" fill="var(--side)" />
+                <rect x="326" y="141" width="126" height="73" fill="var(--glass)" />
+                <g fill="var(--window)" opacity="0.78">
+                  <rect x="332" y="147" width="10" height="7" rx="1"/><rect x="348" y="147" width="10" height="7" rx="1"/><rect x="364" y="147" width="10" height="7" rx="1"/><rect x="380" y="147" width="10" height="7" rx="1"/><rect x="396" y="147" width="10" height="7" rx="1"/><rect x="412" y="147" width="10" height="7" rx="1"/><rect x="428" y="147" width="10" height="7" rx="1"/>
+                  <rect x="332" y="163" width="10" height="7" rx="1"/><rect x="348" y="163" width="10" height="7" rx="1"/><rect x="364" y="163" width="10" height="7" rx="1"/><rect x="380" y="163" width="10" height="7" rx="1"/><rect x="396" y="163" width="10" height="7" rx="1"/><rect x="412" y="163" width="10" height="7" rx="1"/><rect x="428" y="163" width="10" height="7" rx="1"/>
+                  <rect x="332" y="179" width="10" height="7" rx="1"/><rect x="348" y="179" width="10" height="7" rx="1"/><rect x="364" y="179" width="10" height="7" rx="1"/><rect x="380" y="179" width="10" height="7" rx="1"/><rect x="396" y="179" width="10" height="7" rx="1"/><rect x="412" y="179" width="10" height="7" rx="1"/><rect x="428" y="179" width="10" height="7" rx="1"/>
+                  <rect x="332" y="195" width="10" height="7" rx="1"/><rect x="348" y="195" width="10" height="7" rx="1"/><rect x="364" y="195" width="10" height="7" rx="1"/><rect x="380" y="195" width="10" height="7" rx="1"/><rect x="396" y="195" width="10" height="7" rx="1"/><rect x="412" y="195" width="10" height="7" rx="1"/><rect x="428" y="195" width="10" height="7" rx="1"/>
+                </g>
+                <rect x="326" y="216" width="126" height="28" fill="var(--facade)" />
+
+                <!-- Canal-Side Community Houses -->
+                <g transform="translate(514 175)">
+                  <rect width="80" height="69" fill="#b9a992"/><path d="M-5 0L40 -20L85 0Z" fill="var(--roof)"/>
+                  <path d="M11 9h21v17H11zM48 9h21v17H48z" fill="var(--window)"/><path d="M12 40h19v20H12zM46 38h22v28H46z" fill="var(--glass)"/>
+                  <path d="M0 32H80" stroke="#f1e5d1" stroke-width="2.5"/>
+                </g>
+                <g transform="translate(602 182)">
+                  <rect width="80" height="62" fill="#a6b9b6"/><path d="M-5 0L40 -20L85 0Z" fill="var(--roof)"/>
+                  <path d="M11 9h21v16H11zM48 9h21v16H48z" fill="var(--window)"/><path d="M12 38h19v20H12zM46 36h22v26H46z" fill="var(--glass)"/>
+                  <path d="M0 30H80" stroke="#f1e5d1" stroke-width="2.5"/>
+                </g>
+                <g transform="translate(690 175)">
+                  <rect width="80" height="69" fill="#d0ba9e"/><path d="M-5 0L40 -20L85 0Z" fill="var(--roof)"/>
+                  <path d="M11 9h21v17H11zM48 9h21v17H48z" fill="var(--window)"/><path d="M12 40h19v20H12zM46 38h22v28H46z" fill="var(--glass)"/>
+                  <path d="M0 32H80" stroke="#f1e5d1" stroke-width="2.5"/>
+                </g>
+                <g transform="translate(778 182)">
+                  <rect width="80" height="62" fill="#a5b8ac"/><path d="M-5 0L40 -20L85 0Z" fill="var(--roof)"/>
+                  <path d="M11 9h21v16H11zM48 9h21v16H48z" fill="var(--window)"/><path d="M12 38h19v20H12zM46 36h22v26H46z" fill="var(--glass)"/>
+                  <path d="M0 30H80" stroke="#f1e5d1" stroke-width="2.5"/>
+                </g>
+
+                <!-- Canal-Side Trees -->
+                <g transform="translate(26 244) scale(1.3)"><path d="M0 0V-38" stroke="#6e5f51" stroke-width="5"/><ellipse cy="-43" rx="18" ry="24" fill="var(--tree)"/><ellipse cx="-10" cy="-35" rx="13" ry="16" fill="var(--tree2)"/></g>
+                <g transform="translate(306 244) scale(1.2)"><path d="M0 0V-38" stroke="#6e5f51" stroke-width="5"/><ellipse cy="-43" rx="18" ry="24" fill="var(--tree)"/><ellipse cx="10" cy="-36" rx="13" ry="16" fill="var(--tree2)"/></g>
+                <g transform="translate(476 244) scale(1.25)"><path d="M0 0V-38" stroke="#6e5f51" stroke-width="5"/><ellipse cy="-43" rx="18" ry="24" fill="var(--tree)"/><ellipse cx="-10" cy="-35" rx="13" ry="16" fill="var(--tree2)"/></g>
+                <g transform="translate(888 244) scale(1.1)"><path d="M0 0V-38" stroke="#6e5f51" stroke-width="5"/><ellipse cy="-43" rx="18" ry="24" fill="var(--tree)"/><ellipse cx="9" cy="-35" rx="13" ry="16" fill="var(--tree2)"/></g>
+              </g>
+
+              <!-- Embankment Wall & Safety Railing at BANK_Y = 244 -->
+              <g>
+                <rect y="244" width="960" height="196" fill="url(#ws-wall)" />
+                <rect y="244" width="960" height="196" fill="url(#ws-wall-pattern)" />
+                <path d="M0 244H960" stroke="var(--pavement)" stroke-width="9" />
+                <path d="M0 249H960" stroke="#122c3c" stroke-opacity="0.44" stroke-width="2" />
+                <path d="M0 232H438m142 0H850M0 237H438m142 0H850M18 232v12m38-12v12m38-12v12m38-12v12m38-12v12m38-12v12m38-12v12m38-12v12m38-12v12m38-12v12m38-12v12m166-12v12m38-12v12m38-12v12m38-12v12m38-12v12m38-12v12m38-12v12" fill="none" stroke="var(--rail)" stroke-width="2" />
+              </g>
+
+              <!-- Animated 2-Layer Water Surface -->
+              <g class="waterway-surface" id="ws-water-surface" style="--water-y: 300px;">
+                <path class="waterway-wave waterway-wave-back" style="--current-travel: -300px;" fill="url(#ws-water-back)"
+                  d="M-40 -5c50 0 100 10 150 10s100 -10 150 -10c50 0 100 10 150 10s100 -10 150 -10c50 0 100 10 150 10s100 -10 150 -10c50 0 100 10 150 10s100 -10 150 -10c50 0 100 10 150 10s100 -10 150 -10V460H-40Z" />
+                <path class="waterway-wave waterway-wave-front" style="--current-travel: -240px;" fill="url(#ws-water-front)"
+                  d="M-40 1c40 0 80 12 120 12s80 -12 120 -12c40 0 80 12 120 12s80 -12 120 -12c40 0 80 12 120 12s80 -12 120 -12c40 0 80 12 120 12s80 -12 120 -12c40 0 80 12 120 12s80 -12 120 -12c40 0 80 12 120 12s80 -12 120 -12V460H-40Z" />
+                <rect class="waterway-flow" y="34" width="1200" height="160" fill="url(#ws-ripples)" />
+              </g>
+
+              <!-- Rain Drops Overlay (Visible when rain_rate_mm_hr > 0) -->
+              <g id="ws-rain-layer" hidden>
+                <line class="rain-drop" x1="70" y1="20" x2="58" y2="54"/><line class="rain-drop" x1="155" y1="65" x2="143" y2="99"/>
+                <line class="rain-drop" x1="240" y1="15" x2="228" y2="49"/><line class="rain-drop" x1="320" y1="88" x2="308" y2="122"/>
+                <line class="rain-drop" x1="410" y1="35" x2="398" y2="69"/><line class="rain-drop" x1="495" y1="105" x2="483" y2="139"/>
+                <line class="rain-drop" x1="585" y1="28" x2="573" y2="62"/><line class="rain-drop" x1="670" y1="78" x2="658" y2="112"/>
+                <line class="rain-drop" x1="760" y1="18" x2="748" y2="52"/><line class="rain-drop" x1="835" y1="95" x2="823" y2="129"/>
+                <line class="rain-drop" x1="115" y1="145" x2="103" y2="179"/><line class="rain-drop" x1="285" y1="160" x2="273" y2="194"/>
+                <line class="rain-drop" x1="455" y1="152" x2="443" y2="186"/><line class="rain-drop" x1="630" y1="168" x2="618" y2="202"/>
+                <line class="rain-drop" x1="795" y1="155" x2="783" y2="189"/>
+              </g>
+
+              <!-- Dashed Bank Reference Line & Right-Hand Elevation Ruler (ม.รทก.) -->
+              <path d="M0 244H878" stroke="#ffddab" stroke-width="2.4" stroke-dasharray="7 6" />
+              <rect x="866" y="74" width="90" height="338" rx="12" fill="#102b40" opacity="0.88" />
+              <path d="M881 88V398" stroke="#bbd9e7" stroke-opacity="0.55" />
+              <g id="ws-ruler-ticks"></g>
+              <g class="waterway-surface" id="ws-water-pointer" style="--water-y: 300px;">
+                <path d="M770 0H881" stroke="#9bedfa" stroke-width="2.4" />
+                <circle cx="881" cy="0" r="5.5" fill="#aff4ff" stroke="#102b40" stroke-width="2" />
+              </g>
+            </svg>
+
+            <figcaption class="waterway-caption">
+              <div>
+                <div class="waterway-legend">
+                  <span><i aria-hidden="true"></i> ระดับน้ำตรวจวัด</span>
+                  <span><i class="waterway-bank-mark" aria-hidden="true"></i> <span id="ws-bank-legend">ตลิ่ง +1.60 ม.รทก.</span></span>
+                </div>
+                <p id="ws-rain-caption">สภาพอากาศจำลองปกติ · ม.รทก. คือเมตรเทียบระดับน้ำทะเลปานกลาง</p>
+              </div>
+
+              <div class="waterway-controls">
+                <span class="waterway-live-state" id="ws-day-state">กลางวัน · --:-- น.</span>
+                <button type="button" class="button button-sm" id="ws-motion-btn">หยุดภาพเคลื่อนไหว</button>
+              </div>
+            </figcaption>
+          </figure>
+
+          <!-- Collapsible Cross-Section Panel (Persistent <details open>) -->
+          <details open class="panel waterway-profile-details" id="water-cross-details">
+            <summary>หน้าตัดคลองและเกณฑ์อ้างอิง</summary>
+            <figure class="water-figure">
+              <svg id="cross-section-svg" class="water-profile" viewBox="0 0 620 326" role="img" aria-label="หน้าตัดคลองบางบัวและเกณฑ์อ้างอิง" data-weather="dry" data-water-motion="true"></svg>
+
+              <div class="water-profile-readout">
+                <p class="water-readout-label" id="cs-station-label">ระดับน้ำตรวจวัดล่าสุด · KBB-01</p>
+                <div class="reading">
+                  <strong id="cs-water-level">--</strong>
+                  <span>ม.รทก.</span>
+                </div>
+                <p class="water-bank-readout" id="cs-bank-readout" data-kind="below">ต่ำกว่าตลิ่ง -- ม.</p>
+
+                <dl class="water-reference-list">
+                  <div>
+                    <dt><span class="water-reference-mark" style="--reference-color: #526879;"></span>ระดับตลิ่ง (ล้นตลิ่ง)</dt>
+                    <dd id="cs-ref-bank">--</dd>
+                  </div>
+                  <div>
+                    <dt><span class="water-reference-mark" style="--reference-color: #a8294e;"></span>เกณฑ์วิกฤต</dt>
+                    <dd id="cs-ref-critical">--</dd>
+                  </div>
+                  <div>
+                    <dt><span class="water-reference-mark" style="--reference-color: #985216;"></span>เกณฑ์เฝ้าระวัง</dt>
+                    <dd id="cs-ref-warning">--</dd>
+                  </div>
+                  <div>
+                    <dt><span class="water-reference-mark" style="--reference-color: #526879;"></span>ระดับท้องคลอง</dt>
+                    <dd id="cs-ref-bed">--</dd>
+                  </div>
+                  <div>
+                    <dt><span class="water-reference-mark" style="--reference-color: #a21b57;"></span>ระดับเซนเซอร์ใต้สะพาน</dt>
+                    <dd id="cs-ref-sensor">--</dd>
+                  </div>
+                </dl>
+
+                <div class="water-weather" id="cs-rain-box" data-weather="dry">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M16 14v6M8 14v6M12 16v6"/></svg>
+                  <div>
+                    <strong id="cs-rain-title">ปริมาณฝนจำลอง 0.0 มม./ชม.</strong>
+                    <div id="cs-rain-desc">ไม่มีฝนตกในพื้นที่รับน้ำต้นคลอง</div>
+                  </div>
+                </div>
+              </div>
+            </figure>
+          </details>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- VIEW 3: โปรไฟล์การไหล 4 สถานี (#flow)                          -->
+        <!-- ============================================================== -->
+        <section id="view-flow" class="page-stack" data-view="flow" hidden>
+          <div class="page-heading">
+            <div class="page-heading-copy">
+              <h1>โปรไฟล์การไหลตามยาว 4 สถานี</h1>
+              <p>ภาพตัดตามยาวคลองบางบัวระยะทาง 4.2 กม. (KBB-01 ถนนวิภาวดีรังสิต → KBB-04 ประตูระบายน้ำคลองลาดพร้าว)</p>
+            </div>
+          </div>
+
+          <article class="panel" data-component="Longitudinal Canal Profile">
+            <div class="panel-header">
+              <h2>รูปตัดตามยาวระดับน้ำ ตลิ่ง และท้องคลอง (Longitudinal Canal Profile)</h2>
+              <span class="small-text" id="flow-summary-note">ความยาวคลองรวม 4.20 กม.</span>
+            </div>
+
+            <div class="longitudinal-frame">
+              <svg id="flow-profile-svg" viewBox="0 0 960 360" role="img" aria-label="Longitudinal Canal Profile โปรไฟล์การไหลตามยาว 4 สถานี"></svg>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <h2>ตารางความลาดชันชลศาสตร์และทิศทางการไหลรายช่วงคลอง</h2>
+              <span class="small-text">คำนวณจากผลต่างระดับน้ำต้นช่วงลบปลายช่วง (ΔH)</span>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table" aria-label="ตารางการไหลรายช่วงคลอง">
+                <thead>
+                  <tr>
+                    <th>ช่วงคลอง</th>
+                    <th>ระยะทาง</th>
+                    <th>ระดับน้ำต้นช่วง</th>
+                    <th>ระดับน้ำปลายช่วง</th>
+                    <th>ผลต่างระดับน้ำ (ΔH)</th>
+                    <th>ความลาดชันชลศาสตร์</th>
+                    <th>สถานะการไหล</th>
+                  </tr>
+                </thead>
+                <tbody id="flow-segments-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- VIEW 4: ข้อมูลย้อนหลัง & เซนเซอร์ (#sensors)                    -->
+        <!-- ============================================================== -->
+        <section id="view-sensors" class="page-stack" data-view="sensors" hidden>
+          <div class="page-heading">
+            <div class="page-heading-copy">
+              <h1>ข้อมูลย้อนหลัง &amp; วินิจฉัยเซนเซอร์</h1>
+              <p>ตรวจสุขภาพกล่องโทรมาตรพลังงานแสงอาทิตย์ สัญญาณ 4G และข้อมูลดิบอัลตราโซนิก 5-Shot Burst</p>
+            </div>
+            <label class="field-inline">
+              <span>ตารางย้อนหลังของสถานี</span>
+              <select class="station-select" data-station-select aria-label="เลือกสถานีดูข้อมูลย้อนหลัง">
+                <option value="KBB-01">KBB-01 · ถนนวิภาวดีรังสิต (ต้นน้ำ)</option>
+                <option value="KBB-02">KBB-02 · วัดบางบัว (พื้นที่ตลิ่งต่ำ)</option>
+                <option value="KBB-03">KBB-03 · ถนนพหลโยธิน (BTS บางบัว)</option>
+                <option value="KBB-04">KBB-04 · ประตูระบายน้ำคลองลาดพร้าว</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="sensor-cards-grid" id="sensor-diag-cards"></div>
+
+          <article class="panel">
+            <div class="panel-header">
+              <h2 id="history-table-title">บันทึกข้อมูลตรวจวัดย้อนหลัง · KBB-01</h2>
+              <span class="small-text">แสดง 12 รายการล่าสุดพร้อมข้อมูลดิบ 5-Shot Burst</span>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table" aria-label="ตารางประวัติการตรวจวัดรายสถานี">
+                <thead>
+                  <tr>
+                    <th>Seq</th>
+                    <th>เวลาจำลอง</th>
+                    <th>ระดับน้ำ (ม.รทก.)</th>
+                    <th>ห่างตลิ่ง (ม.)</th>
+                    <th>อัตราขึ้น/ลง</th>
+                    <th>มัธยฐาน / Burst 5 นัด (มม.)</th>
+                    <th>ToF / อุณหภูมิ</th>
+                    <th>แบตเตอรี่ / โซลาร์ / 4G</th>
+                    <th>คุณภาพสัญญาณ</th>
+                  </tr>
+                </thead>
+                <tbody id="sensor-history-tbody"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- VIEW 5: จำลองสถานการณ์ (#simulation)                           -->
+        <!-- ============================================================== -->
+        <section id="view-simulation" class="page-stack" data-view="simulation" hidden>
+          <div class="page-heading">
+            <div class="page-heading-copy">
+              <h1>จำลองสถานการณ์</h1>
+              <p>ทดลองเปลี่ยนสภาวะชลศาสตร์คลองบางบัว ปรับความเร็วเวลาจำลอง และทดสอบระบบกู้คืนข้อมูลเมื่อสัญญาณ 4G หลุด</p>
+            </div>
+            <label class="field-inline">
+              <span>สถานีดูภาพตัดขวาง</span>
+              <select class="station-select" data-station-select aria-label="เลือกสถานีดูหน้าตัดจำลอง">
+                <option value="KBB-01">KBB-01 · ถนนวิภาวดีรังสิต (ต้นน้ำ)</option>
+                <option value="KBB-02">KBB-02 · วัดบางบัว (พื้นที่ตลิ่งต่ำ)</option>
+                <option value="KBB-03">KBB-03 · ถนนพหลโยธิน (BTS บางบัว)</option>
+                <option value="KBB-04">KBB-04 · ประตูระบายน้ำคลองลาดพร้าว</option>
+              </select>
+            </label>
+          </div>
+
+          <p class="simulation-banner">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
+            <strong>โหมดควบคุมการจำลองสด</strong> — คำสั่งจากหน้านี้จะส่งไปยัง <code>POST /api/v1/sim-control/scenario</code> เพื่อให้เครื่องจำลองชลศาสตร์และโหนดเซนเซอร์ทั้ง 4 สถานีตอบสนองแบบเรียลไทม์
+          </p>
+
+          <div class="simulation-grid">
+            <!-- Left Controls Panel -->
+            <article class="panel">
+              <div class="panel-header">
+                <h2>เลือกสถานการณ์ชลศาสตร์</h2>
+                <span class="status-pill status-normal" id="sim-active-badge">น้ำไหลปกติ</span>
+              </div>
+
+              <div class="scenario-cards" role="group" aria-label="ตัวเลือกสถานการณ์จำลอง">
+                <button type="button" class="scenario-choice" data-scenario="NORMAL_FLOW" aria-pressed="true">
+                  <strong>น้ำไหลปกติ</strong>
+                  <small>NORMAL_FLOW · ระดับน้ำลดหลั่นตามธรรมชาติลงสู่คลองลาดพร้าว</small>
+                </button>
+                <button type="button" class="scenario-choice" data-scenario="UPSTREAM_STORM" aria-pressed="false">
+                  <strong>พายุฝนต้นน้ำ</strong>
+                  <small>UPSTREAM_STORM · คลื่นน้ำหลากจากวิภาวดีเคลื่อนตัวผ่าน KBB-01 → KBB-04</small>
+                </button>
+                <button type="button" class="scenario-choice" data-scenario="LAT_PHRAO_BACKWATER" aria-pressed="false">
+                  <strong>น้ำคลองลาดพร้าวหนุนย้อน</strong>
+                  <small>LAT_PHRAO_BACKWATER · น้ำท้ายคลองหนุนสูงดันทิศทางการไหลย้อนกลับ</small>
+                </button>
+                <button type="button" class="scenario-choice" data-scenario="PUMP_ACTIVE" aria-pressed="false">
+                  <strong>เดินเครื่องสูบน้ำปลายคลอง</strong>
+                  <small>PUMP_ACTIVE · เปิดสถานีสูบน้ำคลองลาดพร้าวดึงระดับน้ำท้ายคลองลง</small>
+                </button>
+              </div>
+
+              <div class="slider-field">
+                <label for="sim-speed-range">
+                  <span>ความเร็วเวลาจำลอง (TIME_SCALE)</span>
+                  <span class="slider-value" id="sim-speed-output">120x</span>
+                </label>
+                <input id="sim-speed-range" type="range" min="1" max="600" step="1" value="120" />
+                <div class="speed-presets">
+                  <button type="button" class="button button-sm" data-speed-preset="1">1x (เวลาจริง)</button>
+                  <button type="button" class="button button-sm" data-speed-preset="60">60x</button>
+                  <button type="button" class="button button-sm" data-speed-preset="120">120x (ค่าเริ่มต้น)</button>
+                  <button type="button" class="button button-sm" data-speed-preset="300">300x</button>
+                </div>
+              </div>
+
+              <div class="slider-field">
+                <label>
+                  <span>จำลองเหตุสัญญาณ 4G ขัดข้องรายโหนด (Store-and-Forward Test)</span>
+                </label>
+                <p class="small-text" style="margin-top:0.25rem;">เมื่อตัดการเชื่อมต่อ โหนดจะเก็บข้อมูลพร้อมลำดับ Seq ไว้ใน Flash Buffer และส่งรวดเดียวเมื่อกู้คืน</p>
+                <ul class="node-fault-list" id="sim-node-fault-list"></ul>
+              </div>
+            </article>
+
+            <!-- Right Live Mini Cross-Section Preview -->
+            <article class="panel">
+              <div class="panel-header">
+                <h2 id="sim-preview-title">ภาพตัดขวางคลองสด · KBB-01</h2>
+                <span class="status-pill status-normal" id="sim-preview-status">ต่ำกว่าเกณฑ์เฝ้าระวัง</span>
+              </div>
+
+              <figure class="scenario-figure">
+                <svg viewBox="0 0 510 226" role="img" aria-label="ภาพตัดขวางคลองสดตามสถานีที่เลือก">
+                  <rect x="0" y="0" width="510" height="226" rx="14" fill="#f1f6fa" />
+                  <defs>
+                    <clipPath id="sim-channel-clip">
+                      <path d="M0 0H510V94H354L310 186H200L156 94H0Z" />
+                    </clipPath>
+                  </defs>
+                  <path d="M0 94H156L200 186H310L354 94H510V226H0Z" fill="#dbe3e6" />
+                  <path d="M0 94H156L200 186H310L354 94H510" fill="none" stroke="#778a96" stroke-width="2" />
+                  <g clip-path="url(#sim-channel-clip)">
+                    <rect id="sim-water-rect" x="0" y="135" width="510" height="190" fill="#a6d7f3" />
+                    <line id="sim-water-line" x1="0" y1="135" x2="510" y2="135" stroke="#146fab" stroke-width="3" />
+                  </g>
+                  <path d="M145 94H365" stroke="#a21b57" stroke-width="1.6" stroke-dasharray="5 4" />
+                  <circle cx="156" cy="94" r="4" fill="#a21b57" />
+                  <circle cx="354" cy="94" r="4" fill="#a21b57" />
+                  <text id="sim-svg-level-text" x="255" y="42" text-anchor="middle" fill="#2b1c26" font-size="16" font-weight="750">-- ม.รทก.</text>
+                </svg>
+                <figcaption>
+                  <span><i class="legend-dot" style="background:#146fab"></i> ผิวน้ำตรวจวัดสด</span>
+                  <span><i class="legend-dot" style="background:#a21b57"></i> <span id="sim-bank-caption">ขอบตลิ่ง +1.60 ม.รทก.</span></span>
+                </figcaption>
+              </figure>
+
+              <dl class="reading-meta">
+                <div>
+                  <dt>ระดับน้ำเทียบตลิ่ง</dt>
+                  <dd id="sim-meta-freeboard">--</dd>
+                </div>
+                <div>
+                  <dt>ความลึกน้ำเหนือท้องคลอง</dt>
+                  <dd id="sim-meta-depth">--</dd>
+                </div>
+                <div>
+                  <dt>โหมดการสุ่มสัญญาณ</dt>
+                  <dd id="sim-meta-sampling">--</dd>
+                </div>
+                <div>
+                  <dt>จำนวนข้อมูลในหน่วยความจำ API</dt>
+                  <dd id="sim-meta-points">--</dd>
+                </div>
+              </dl>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    const VALID_ROUTES = ['overview', 'water', 'flow', 'sensors', 'simulation'];
+    const STATION_ORDER = ['KBB-01', 'KBB-02', 'KBB-03', 'KBB-04'];
+    const STATION_COLORS = {
+      'KBB-01': '#a21b57',
+      'KBB-02': '#1c779b',
+      'KBB-03': '#286674',
+      'KBB-04': '#855409',
+    };
+
+    const SCENARIO_LABELS_TH = {
+      NORMAL_FLOW: 'น้ำไหลปกติ',
+      UPSTREAM_STORM: 'พายุฝนต้นน้ำ',
+      LAT_PHRAO_BACKWATER: 'น้ำคลองลาดพร้าวหนุนย้อน',
+      PUMP_ACTIVE: 'เดินเครื่องสูบน้ำปลายคลอง',
+    };
+
+    const FLOW_LABELS_TH = {
+      FLOWING_DOWNSTREAM: { text: 'ไหลลงปลายคลองปกติ', cls: 'status-normal' },
+      BACKWATER_REVERSE: { text: 'น้ำหนุนไหลย้อนกลับ', cls: 'status-critical' },
+      STAGNANT: { text: 'น้ำทรงตัว', cls: 'status-neutral' },
+      UNKNOWN: { text: 'รอข้อมูลครบคู่สถานี', cls: 'status-neutral' },
+    };
+
+    const ALERT_META_TH = {
+      NORMAL: { text: 'ต่ำกว่าเกณฑ์เฝ้าระวัง', cls: 'status-normal' },
+      WARNING: { text: 'ถึงเกณฑ์เฝ้าระวัง', cls: 'status-warning' },
+      CRITICAL: { text: 'ถึงระดับวิกฤต', cls: 'status-critical' },
+      OVERFLOW: { text: 'น้ำล้นตลิ่ง', cls: 'status-critical' },
+      SENSOR_FAULT: { text: 'เซนเซอร์ขัดข้อง', cls: 'status-critical' },
+      OFFLINE: { text: 'ขาดการเชื่อมต่อ', cls: 'status-neutral' },
+    };
+
+    const THAI_DATE_TIME = new Intl.DateTimeFormat('th-TH', {
+      day: 'numeric',
+      month: 'short',
+      year: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+      timeZone: 'Asia/Bangkok',
+    });
+
+    const THAI_TIME_SHORT = new Intl.DateTimeFormat('th-TH', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZone: 'Asia/Bangkok',
+    });
+
+    const state = {
+      route: 'overview',
+      selectedStationId: 'KBB-01',
+      chartMode: 'all', // 'selected' | 'all'
+      waterMotion: true,
+      stationsData: null,
+      profileData: null,
+      compareData: null,
+      scenarioData: null,
+      historyByStation: {},
+      busyControl: false,
+      draggingSpeed: false,
+    };
+
+    const dom = {
+      mobileDrawer: document.getElementById('mobile-drawer'),
+      mobileMenuBtn: document.getElementById('mobile-menu-btn'),
+      drawerCloseBtn: document.getElementById('drawer-close-btn'),
+      drawerOverlay: document.getElementById('drawer-overlay'),
+
+      topSimClock: document.getElementById('top-sim-clock'),
+      topOnlinePill: document.getElementById('top-online-pill'),
+      topOnlineText: document.getElementById('top-online-text'),
+      topScenarioPill: document.getElementById('top-scenario-pill'),
+
+      ovStationName: document.getElementById('ov-station-name'),
+      ovStationCode: document.getElementById('ov-station-code'),
+      ovWaterLevel: document.getElementById('ov-water-level'),
+      ovStatusPill: document.getElementById('ov-status-pill'),
+      ovBankPill: document.getElementById('ov-bank-pill'),
+      ovMeasuredAt: document.getElementById('ov-measured-at'),
+      ovRiseRate: document.getElementById('ov-rise-rate'),
+      ovBankBed: document.getElementById('ov-bank-bed'),
+      ovConnMode: document.getElementById('ov-conn-mode'),
+      chartModeSelectedBtn: document.getElementById('chart-mode-selected'),
+      chartModeAllBtn: document.getElementById('chart-mode-all'),
+      overviewChartSvg: document.getElementById('overview-chart-svg'),
+      overviewChartLegend: document.getElementById('overview-chart-legend'),
+
+      wsTitle: document.getElementById('ws-title'),
+      wsDate: document.getElementById('ws-date'),
+      wsValue: document.getElementById('ws-value'),
+      wsBankCompare: document.getElementById('ws-bank-compare'),
+      wsDrawing: document.getElementById('waterway-drawing'),
+      wsStars: document.getElementById('ws-stars'),
+      wsSunGroup: document.getElementById('ws-sun-group'),
+      wsWaterSurface: document.getElementById('ws-water-surface'),
+      wsWaterPointer: document.getElementById('ws-water-pointer'),
+      wsRainLayer: document.getElementById('ws-rain-layer'),
+      wsRulerTicks: document.getElementById('ws-ruler-ticks'),
+      wsBankLegend: document.getElementById('ws-bank-legend'),
+      wsRainCaption: document.getElementById('ws-rain-caption'),
+      wsDayState: document.getElementById('ws-day-state'),
+      wsMotionBtn: document.getElementById('ws-motion-btn'),
+
+      crossSectionSvg: document.getElementById('cross-section-svg'),
+      csStationLabel: document.getElementById('cs-station-label'),
+      csWaterLevel: document.getElementById('cs-water-level'),
+      csBankReadout: document.getElementById('cs-bank-readout'),
+      csRefBank: document.getElementById('cs-ref-bank'),
+      csRefCritical: document.getElementById('cs-ref-critical'),
+      csRefWarning: document.getElementById('cs-ref-warning'),
+      csRefBed: document.getElementById('cs-ref-bed'),
+      csRefSensor: document.getElementById('cs-ref-sensor'),
+      csRainBox: document.getElementById('cs-rain-box'),
+      csRainTitle: document.getElementById('cs-rain-title'),
+      csRainDesc: document.getElementById('cs-rain-desc'),
+
+      flowSummaryNote: document.getElementById('flow-summary-note'),
+      flowProfileSvg: document.getElementById('flow-profile-svg'),
+      flowSegmentsTbody: document.getElementById('flow-segments-tbody'),
+
+      sensorDiagCards: document.getElementById('sensor-diag-cards'),
+      historyTableTitle: document.getElementById('history-table-title'),
+      sensorHistoryTbody: document.getElementById('sensor-history-tbody'),
+
+      simActiveBadge: document.getElementById('sim-active-badge'),
+      simSpeedRange: document.getElementById('sim-speed-range'),
+      simSpeedOutput: document.getElementById('sim-speed-output'),
+      simNodeFaultList: document.getElementById('sim-node-fault-list'),
+      simPreviewTitle: document.getElementById('sim-preview-title'),
+      simPreviewStatus: document.getElementById('sim-preview-status'),
+      simWaterRect: document.getElementById('sim-water-rect'),
+      simWaterLine: document.getElementById('sim-water-line'),
+      simSvgLevelText: document.getElementById('sim-svg-level-text'),
+      simBankCaption: document.getElementById('sim-bank-caption'),
+      simMetaFreeboard: document.getElementById('sim-meta-freeboard'),
+      simMetaDepth: document.getElementById('sim-meta-depth'),
+      simMetaSampling: document.getElementById('sim-meta-sampling'),
+      simMetaPoints: document.getElementById('sim-meta-points'),
+    };
+
+    /* ---------------------------------------------------------------------- */
+    /* Formatting Helpers                                                     */
+    /* ---------------------------------------------------------------------- */
+    function isNum(v) {
+      return typeof v === 'number' && Number.isFinite(v);
+    }
+
+    function fmtNum(v, digits = 2) {
+      return isNum(v) ? v.toFixed(digits) : '--';
+    }
+
+    function fmtSigned(v, digits = 2) {
+      if (!isNum(v)) return '--';
+      return `${v > 0 ? '+' : ''}${v.toFixed(digits)}`;
+    }
+
+    function fmtThaiDateTime(iso) {
+      if (!iso) return 'ไม่มีเวลาตรวจวัด';
+      const ms = Date.parse(iso);
+      if (!Number.isFinite(ms)) return 'ไม่มีเวลาตรวจวัด';
+      return `${THAI_DATE_TIME.format(new Date(ms))} น.`;
+    }
+
+    function fmtThaiShort(iso) {
+      if (!iso) return '--:--';
+      const ms = Date.parse(iso);
+      if (!Number.isFinite(ms)) return '--:--';
+      return THAI_TIME_SHORT.format(new Date(ms));
+    }
+
+    function getBangkokHour(iso) {
+      const ms = iso ? Date.parse(iso) : Date.now();
+      const validMs = Number.isFinite(ms) ? ms : Date.now();
+      const bkk = new Date(validMs + 7 * 3600 * 1000);
+      return bkk.getUTCHours() + bkk.getUTCMinutes() / 60;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function describeBankGap(freeboardM) {
+      if (!isNum(freeboardM)) {
+        return { text: 'ไม่มีข้อมูลเทียบตลิ่ง', kind: 'below', pillCls: 'status-neutral' };
+      }
+      if (Math.abs(freeboardM) < 0.005) {
+        return { text: 'ระดับน้ำเสมอตลิ่ง', kind: 'above', pillCls: 'status-critical' };
+      }
+      if (freeboardM > 0) {
+        return {
+          text: `ต่ำกว่าตลิ่ง ${freeboardM.toFixed(2)} ม.`,
+          kind: 'below',
+          pillCls: freeboardM <= 0.25 ? 'status-critical' : freeboardM <= 0.55 ? 'status-warning' : 'status-neutral',
+        };
+      }
+      return {
+        text: `สูงกว่าตลิ่ง ${Math.abs(freeboardM).toFixed(2)} ม.`,
+        kind: 'above',
+        pillCls: 'status-critical',
+      };
+    }
+
+    function getSimulatedRainRateMmHr() {
+      const sc = state.scenarioData?.scenario;
+      if (sc !== 'UPSTREAM_STORM') return 0;
+      const kbb01 = getStation('KBB-01');
+      const rise = isNum(kbb01?.rise_rate_cm_hr) ? Math.max(0, kbb01.rise_rate_cm_hr) : 35;
+      return Math.min(68, Math.max(24, 26 + rise * 0.18));
+    }
+
+    function getStation(stationId = state.selectedStationId) {
+      const list = state.stationsData?.stations;
+      if (!Array.isArray(list)) return null;
+      return list.find((s) => s.station_id === stationId) ?? list[0] ?? null;
+    }
+
+    function setStatusPill(el, cls, text) {
+      el.className = `status-pill ${cls}`;
+      el.textContent = text;
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* Navigation & Drawer (Preserves DOM State)                              */
+    /* ---------------------------------------------------------------------- */
+    function parseHashRoute() {
+      const raw = window.location.hash.replace(/^#\/?/, '').trim();
+      return VALID_ROUTES.includes(raw) ? raw : 'overview';
+    }
+
+    function openDrawer(open) {
+      dom.mobileDrawer.hidden = !open;
+    }
+
+    function applyRoute(route) {
+      state.route = VALID_ROUTES.includes(route) ? route : 'overview';
+
+      document.querySelectorAll('[data-view]').forEach((sec) => {
+        sec.hidden = sec.getAttribute('data-view') !== state.route;
+      });
+
+      document.querySelectorAll('.nav-link[data-route]').forEach((link) => {
+        if (link.getAttribute('data-route') === state.route) {
+          link.setAttribute('aria-current', 'page');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+
+      openDrawer(false);
+    }
+
+    function selectStation(stationId) {
+      if (!STATION_ORDER.includes(stationId)) return;
+      state.selectedStationId = stationId;
+      syncStationSelectInputs();
+      renderAll();
+    }
+
+    function syncStationSelectInputs() {
+      document.querySelectorAll('[data-station-select]').forEach((sel) => {
+        if (document.activeElement !== sel && sel.value !== state.selectedStationId) {
+          sel.value = state.selectedStationId;
+        }
+      });
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* API Communication                                                      */
+    /* ---------------------------------------------------------------------- */
+    async function fetchJson(url, options) {
+      const res = await fetch(url, options);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function postScenarioPatch(patch) {
+      if (state.busyControl) return;
+      state.busyControl = true;
+      try {
+        const updated = await fetchJson('/api/v1/sim-control/scenario', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch),
+        });
+        state.scenarioData = updated;
+        renderAll();
+        await pollAll();
+      } catch {
+        // Handled gracefully on next poll tick
+      } finally {
+        state.busyControl = false;
+      }
+    }
+
+    async function pollAll() {
+      try {
+        const [stationsData, profileData, compareData, scenarioData, ...histories] = await Promise.all([
+          fetchJson('/api/v1/stations'),
+          fetchJson('/api/v1/canal/profile'),
+          fetchJson('/api/v1/canal/timeseries-compare?limit=90&bucket_seconds=60'),
+          fetchJson('/api/v1/sim-control/scenario'),
+          ...STATION_ORDER.map((id) =>
+            fetchJson(`/api/v1/stations/${id}/timeseries?limit=12&include_raw=true`),
+          ),
+        ]);
+
+        state.stationsData = stationsData;
+        state.profileData = profileData;
+        state.compareData = compareData;
+        state.scenarioData = scenarioData;
+
+        for (const h of histories) {
+          if (h && h.station_id) {
+            state.historyByStation[h.station_id] = h.points ?? [];
+          }
+        }
+
+        renderAll();
+      } catch {
+        dom.topOnlinePill.dataset.offline = 'true';
+        dom.topOnlineText.textContent = 'กำลังเชื่อมต่อ API...';
+      }
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* Renderers (In-Place DOM Updates)                                       */
+    /* ---------------------------------------------------------------------- */
+    function renderTopbar() {
+      const stData = state.stationsData;
+      const scData = state.scenarioData;
+      if (!stData || !scData) return;
+
+      const latestIso = stData.stations
+        .map((s) => s.last_recorded_at)
+        .filter(Boolean)
+        .sort()
+        .pop();
+
+      dom.topSimClock.textContent = latestIso
+        ? `เวลาจำลอง ${fmtThaiShort(latestIso)} น.`
+        : 'เวลาจำลอง --:-- น.';
+
+      const allOnline = stData.online_count === stData.total_stations && stData.online_count > 0;
+      dom.topOnlinePill.dataset.offline = allOnline ? 'false' : 'true';
+      dom.topOnlineText.textContent = `ออนไลน์ ${stData.online_count}/${stData.total_stations} สถานี`;
+
+      const scLabel = SCENARIO_LABELS_TH[scData.scenario] ?? scData.scenario;
+      dom.topScenarioPill.textContent = `${scLabel} · ${scData.time_scale}x`;
+    }
+
+    function renderOverview() {
+      const st = getStation();
+      if (!st) return;
+
+      dom.ovStationName.textContent = st.name_th || st.name;
+      dom.ovStationCode.textContent = `${st.station_id} · กม. ${st.chainage_km.toFixed(2)}`;
+
+      if (isNum(st.water_level_msl)) {
+        dom.ovWaterLevel.textContent = fmtSigned(st.water_level_msl, 2);
+        dom.ovWaterLevel.classList.remove('no-reading');
+      } else {
+        dom.ovWaterLevel.textContent = 'รอข้อมูล';
+        dom.ovWaterLevel.classList.add('no-reading');
+      }
+
+      const alertMeta = ALERT_META_TH[st.alert_status] ?? ALERT_META_TH.OFFLINE;
+      setStatusPill(dom.ovStatusPill, alertMeta.cls, alertMeta.text);
+
+      const bankGap = describeBankGap(st.freeboard_m);
+      setStatusPill(dom.ovBankPill, bankGap.pillCls, bankGap.text);
+
+      dom.ovMeasuredAt.textContent = fmtThaiDateTime(st.last_recorded_at);
+
+      if (isNum(st.rise_rate_cm_hr)) {
+        const trendMap = {
+          RISING_FAST: 'เพิ่มขึ้นเร็ว',
+          RISING: 'เพิ่มขึ้น',
+          STEADY: 'ทรงตัว',
+          FALLING: 'ลดลง',
+          FALLING_FAST: 'ลดลงเร็ว',
+          UNKNOWN: 'รอดูแนวโน้ม',
+        };
+        dom.ovRiseRate.textContent = `${fmtSigned(st.rise_rate_cm_hr, 1)} ซม./ชม. (${trendMap[st.trend] ?? 'ทรงตัว'})`;
+      } else {
+        dom.ovRiseRate.textContent = 'รอข้อมูลอย่างน้อย 2 รอบ';
+      }
+
+      dom.ovBankBed.textContent = `${fmtSigned(st.bank_elevation_msl, 2)} / ${fmtSigned(st.bed_elevation_msl, 2)} ม.รทก.`;
+      const modeTh =
+        st.sampling_mode === 'FAST_ALARM'
+          ? 'โหมดเฝ้าระวังถี่ (60 วินาที)'
+          : st.sampling_mode === 'NORMAL'
+            ? 'โหมดปกติ (10 นาที)'
+            : 'รอสัญญาณ';
+      dom.ovConnMode.textContent = `${st.is_online ? 'ออนไลน์' : 'ออฟไลน์'} · ${modeTh}`;
+
+      // 4 Mini station cards in-place updates
+      for (const item of state.stationsData?.stations ?? []) {
+        const cardBtn = document.querySelector(`[data-select-card="${item.station_id}"]`);
+        if (cardBtn) {
+          cardBtn.setAttribute('aria-pressed', String(item.station_id === state.selectedStationId));
+        }
+        const statusEl = document.querySelector(`[data-mini-status="${item.station_id}"]`);
+        if (statusEl) {
+          const m = ALERT_META_TH[item.alert_status] ?? ALERT_META_TH.OFFLINE;
+          setStatusPill(statusEl, m.cls, m.text);
+        }
+        const levelEl = document.querySelector(`[data-mini-level="${item.station_id}"]`);
+        if (levelEl) {
+          levelEl.textContent = isNum(item.water_level_msl) ? fmtSigned(item.water_level_msl, 2) : '--';
+        }
+        const bankEl = document.querySelector(`[data-mini-bank="${item.station_id}"]`);
+        if (bankEl) {
+          bankEl.textContent = describeBankGap(item.freeboard_m).text;
+        }
+      }
+
+      renderOverviewChart(st);
+    }
+
+    function renderOverviewChart(selectedStation) {
+      dom.chartModeSelectedBtn.setAttribute('aria-pressed', String(state.chartMode === 'selected'));
+      dom.chartModeAllBtn.setAttribute('aria-pressed', String(state.chartMode === 'all'));
+
+      const cmp = state.compareData;
+      const timeline = cmp?.timeline ?? [];
+      const W = 680;
+      const H = 268;
+      const pad = { top: 20, right: 24, bottom: 34, left: 50 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+
+      if (timeline.length < 2) {
+        dom.overviewChartSvg.innerHTML = `
+          <text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="#65515e" font-size="14">
+            กำลังรวบรวมข้อมูลอนุกรมเวลาอย่างน้อย 2 จุดเวลา...
+          </text>
+        `;
+        dom.overviewChartLegend.innerHTML = '';
+        return;
+      }
+
+      const activeIds = state.chartMode === 'selected' ? [selectedStation.station_id] : STATION_ORDER;
+
+      let minV = Infinity;
+      let maxV = -Infinity;
+      for (const pt of timeline) {
+        for (const id of activeIds) {
+          const val = pt.levels_msl?.[id];
+          if (isNum(val)) {
+            if (val < minV) minV = val;
+            if (val > maxV) maxV = val;
+          }
+        }
+      }
+      if (!Number.isFinite(minV)) {
+        minV = -0.2;
+        maxV = 1.6;
+      }
+
+      const bankRef = selectedStation.bank_elevation_msl;
+      const yMin = Math.floor(Math.min(minV - 0.18, -0.1) * 4) / 4;
+      const yMax = Math.ceil(Math.max(maxV + 0.18, bankRef + 0.15) * 4) / 4;
+
+      const t0 = Date.parse(timeline[0].timestamp);
+      const t1 = Date.parse(timeline[timeline.length - 1].timestamp);
+      const spanMs = Math.max(60_000, t1 - t0);
+
+      const xOf = (ms) => pad.left + ((ms - t0) / spanMs) * plotW;
+      const yOf = (v) => pad.top + ((yMax - v) / Math.max(0.2, yMax - yMin)) * plotH;
+
+      const yStep = yMax - yMin > 2.2 ? 0.5 : 0.25;
+      const gridLines = [];
+      for (let v = Math.ceil(yMin / yStep) * yStep; v <= yMax + 1e-6; v += yStep) {
+        const y = yOf(v);
+        gridLines.push(`
+          <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}" stroke="#ebdbe4" stroke-dasharray="3 3" />
+          <text x="${pad.left - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#65515e" font-size="11.5">${v > 0 ? '+' : ''}${v.toFixed(2)}</text>
+        `);
+      }
+
+      const xTicks = [];
+      for (let i = 0; i < 5; i += 1) {
+        const ms = t0 + (i / 4) * spanMs;
+        const x = xOf(ms);
+        xTicks.push(`
+          <text x="${x.toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="#65515e" font-size="11.5">${fmtThaiShort(new Date(ms).toISOString())} น.</text>
+        `);
+      }
+
+      const bankY = yOf(bankRef);
+      const bankLineSvg = `
+        <line x1="${pad.left}" y1="${bankY.toFixed(1)}" x2="${W - pad.right}" y2="${bankY.toFixed(1)}" stroke="#9b2041" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="6 4" />
+        <text x="${W - pad.right - 4}" y="${(bankY - 5).toFixed(1)}" text-anchor="end" fill="#9b2041" font-size="11" font-weight="600">ตลิ่ง ${selectedStation.station_id} (${fmtSigned(bankRef, 2)} ม.)</text>
+      `;
+
+      const seriesSvg = activeIds.map((id) => {
+        const color = id === selectedStation.station_id && state.chartMode === 'selected'
+          ? '#a21b57'
+          : STATION_COLORS[id];
+        const pts = [];
+        for (const pt of timeline) {
+          const val = pt.levels_msl?.[id];
+          if (isNum(val)) {
+            pts.push([xOf(Date.parse(pt.timestamp)), yOf(val)]);
+          }
+        }
+        if (pts.length < 2) return '';
+
+        const polylineStr = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+        const last = pts[pts.length - 1];
+        const isPrimary = id === selectedStation.station_id;
+
+        let areaSvg = '';
+        if (state.chartMode === 'selected' || isPrimary) {
+          const first = pts[0];
+          const baseLineY = H - pad.bottom;
+          const areaPts = `${first[0].toFixed(1)},${baseLineY} ${polylineStr} ${last[0].toFixed(1)},${baseLineY}`;
+          areaSvg = `<polygon points="${areaPts}" fill="#fceaf3" fill-opacity="${state.chartMode === 'selected' ? '0.82' : '0.45'}" />`;
+        }
+
+        return `
+          ${areaSvg}
+          <polyline points="${polylineStr}" fill="none" stroke="${color}" stroke-width="${isPrimary ? '2.8' : '2.1'}" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="${isPrimary ? '4.5' : '3.5'}" fill="${color}" stroke="#ffffff" stroke-width="1.6" />
+        `;
+      }).join('');
+
+      dom.overviewChartSvg.innerHTML = `
+        <text x="10" y="14" fill="#65515e" font-size="11.5" font-weight="600">ม.รทก.</text>
+        ${gridLines.join('')}
+        ${xTicks.join('')}
+        ${bankLineSvg}
+        ${seriesSvg}
+      `;
+
+      const peaksById = {};
+      for (const p of cmp?.peaks ?? []) {
+        peaksById[p.station_id] = p;
+      }
+
+      dom.overviewChartLegend.innerHTML = activeIds.map((id) => {
+        const color = id === selectedStation.station_id && state.chartMode === 'selected'
+          ? '#a21b57'
+          : STATION_COLORS[id];
+        const pk = peaksById[id];
+        const pkText = pk && isNum(pk.peak_level_msl)
+          ? `สูงสุด ${fmtSigned(pk.peak_level_msl, 2)} ม. (${fmtThaiShort(pk.peak_at)} น.)`
+          : 'รอค่าสูงสุด';
+        return `<span><i class="legend-dot" style="background:${color}"></i><strong>${id}</strong> · ${pkText}</span>`;
+      }).join('');
+    }
+
+    function renderWaterView() {
+      const st = getStation();
+      if (!st) return;
+
+      const bank = st.bank_elevation_msl;
+      const bed = st.bed_elevation_msl;
+      const level = isNum(st.water_level_msl) ? st.water_level_msl : 0.25;
+      const bankGap = describeBankGap(st.freeboard_m);
+      const bkkHour = getBangkokHour(st.last_recorded_at);
+      const isDay = bkkHour >= 6.0 && bkkHour <= 18.25;
+      const rainRate = getSimulatedRainRateMmHr();
+      const isRaining = rainRate > 0;
+
+      // WaterwayScene Header
+      dom.wsTitle.textContent = `ระดับน้ำเทียบตลิ่ง · ${st.station_id} (${st.name_th || st.name})`;
+      dom.wsDate.textContent = `ตรวจวัด ${fmtThaiDateTime(st.last_recorded_at)}`;
+      dom.wsValue.textContent = isNum(st.water_level_msl) ? fmtSigned(st.water_level_msl, 2) : '--';
+      dom.wsBankCompare.textContent = bankGap.text;
+
+      // WaterwayScene SVG Scale (BANK_Y = 244)
+      const BANK_Y = 244;
+      const scaleMin = Math.floor(Math.min(bed, -2.0));
+      const scaleMax = Math.ceil(Math.max(bank + 1.0, level + 0.5, 2.5));
+      const pxPerMeter = 46;
+      const yForMsl = (m) => Math.max(76, Math.min(416, BANK_Y - (m - bank) * pxPerMeter));
+      const waterY = yForMsl(level);
+
+      dom.wsDrawing.dataset.day = String(isDay);
+      dom.wsDrawing.dataset.raining = String(isRaining);
+      dom.wsDrawing.dataset.moving = String(state.waterMotion);
+      dom.wsStars.hidden = isDay || isRaining;
+      dom.wsSunGroup.hidden = isRaining;
+      dom.wsRainLayer.hidden = !isRaining;
+
+      dom.wsWaterSurface.style.setProperty('--water-y', `${waterY.toFixed(1)}px`);
+      dom.wsWaterPointer.style.setProperty('--water-y', `${waterY.toFixed(1)}px`);
+
+      const ticks = [];
+      for (let t = Math.ceil(scaleMin); t <= Math.floor(scaleMax); t += 1) {
+        const ty = yForMsl(t);
+        if (ty >= 86 && ty <= 398) {
+          ticks.push(`
+            <path d="M881 ${ty.toFixed(1)}H895" stroke="#bbd9e7" stroke-opacity="0.75" />
+            <text class="waterway-tick" x="902" y="${ty.toFixed(1)}" dy=".32em">${t > 0 ? '+' + t : t}</text>
+          `);
+        }
+      }
+      dom.wsRulerTicks.innerHTML = ticks.join('');
+
+      dom.wsBankLegend.textContent = `ตลิ่ง ${fmtSigned(bank, 2)} ม.รทก.`;
+      dom.wsRainCaption.textContent = isRaining
+        ? `พายุฝนต้นน้ำกำลังทำงาน · ปริมาณฝนจำลอง ${rainRate.toFixed(1)} มม./ชม. · ม.รทก. คือเมตรเทียบระดับน้ำทะเลปานกลาง`
+        : 'ภาพประกอบพื้นที่คลองบางบัวและการเคลื่อนไหวของคลื่น · ม.รทก. คือเมตรเทียบระดับน้ำทะเลปานกลาง';
+      dom.wsDayState.textContent = `${isDay ? 'กลางวัน' : 'กลางคืน'} · ${fmtThaiShort(st.last_recorded_at)} น.`;
+      dom.wsMotionBtn.textContent = state.waterMotion ? 'หยุดภาพเคลื่อนไหว' : 'เล่นภาพเคลื่อนไหว';
+
+      // Collapsible Cross-Section SVG & Readout
+      const warningMsl = bank - 0.55;
+      const criticalMsl = bank - 0.25;
+      const csMin = Math.min(bed - 0.45, -2.4);
+      const csMax = Math.max(bank + 0.85, level + 0.45, 2.2);
+      const P = { left: 66, right: 598, top: 34, bottom: 304 };
+      const CH = { leftBank: 150, rightBank: 488, leftBed: 222, rightBed: 416 };
+      const csY = (m) => P.bottom - ((m - csMin) / (csMax - csMin)) * (P.bottom - P.top);
+
+      const yBank = csY(bank);
+      const yBed = csY(bed);
+      const yWater = csY(level);
+      const yWarn = csY(warningMsl);
+      const yCrit = csY(criticalMsl);
+
+      const groundPath = `M${P.left} ${yBank.toFixed(1)} H${CH.leftBank} L${CH.leftBed} ${yBed.toFixed(1)} H${CH.rightBed} L${CH.rightBank} ${yBank.toFixed(1)} H${P.right}`;
+      const soilPath = `${groundPath} V${P.bottom} H${P.left} Z`;
+      const clipChannelPath = `M${P.left} ${P.top} H${P.right} V${yBank.toFixed(1)} H${CH.rightBank} L${CH.rightBed} ${yBed.toFixed(1)} H${CH.leftBed} L${CH.leftBank} ${yBank.toFixed(1)} H${P.left} Z`;
+
+      const csTicks = [];
+      for (let t = Math.ceil(csMin); t <= Math.floor(csMax); t += 1) {
+        const ty = csY(t);
+        csTicks.push(`
+          <path d="M${P.left - 6} ${ty.toFixed(1)} H${P.right}" stroke="#a0c7d1" stroke-opacity="${t === 0 ? '0.34' : '0.16'}" />
+          <text x="${P.left - 10}" y="${ty.toFixed(1)}" dy=".33em" text-anchor="end" class="water-axis-tick">${t > 0 ? '+' + t : t}.0</text>
+        `);
+      }
+
+      const wavePath = ' q18 -6 36 0 t36 0'.repeat(11);
+      dom.crossSectionSvg.dataset.weather = isRaining ? 'wet' : 'dry';
+      dom.crossSectionSvg.dataset.waterMotion = String(state.waterMotion);
+      dom.crossSectionSvg.innerHTML = `
+        <defs>
+          <clipPath id="cs-bounds"><rect x="${P.left}" y="12" width="${P.right - P.left}" height="${P.bottom - 12}" rx="11" /></clipPath>
+          <clipPath id="cs-channel"><path d="${clipChannelPath}" /></clipPath>
+          <linearGradient id="cs-sky-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="var(--sky-top)" />
+            <stop offset="52%" stop-color="var(--sky-lower)" />
+            <stop offset="100%" stop-color="#122d42" />
+          </linearGradient>
+          <linearGradient id="cs-soil-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#3e6665" />
+            <stop offset="100%" stop-color="#173a43" />
+          </linearGradient>
+          <linearGradient id="cs-water-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#329fbe" />
+            <stop offset="40%" stop-color="#1c779b" />
+            <stop offset="100%" stop-color="#164c72" />
+          </linearGradient>
+        </defs>
+
+        <g clip-path="url(#cs-bounds)">
+          <rect x="${P.left}" y="12" width="${P.right - P.left}" height="${P.bottom - 12}" fill="url(#cs-sky-grad)" />
+          <path d="${soilPath}" fill="url(#cs-soil-grad)" />
+          <path d="${groundPath}" fill="none" stroke="#8ab9a5" stroke-width="1.6" />
+        </g>
+
+        <g clip-path="url(#cs-channel)">
+          <rect x="${P.left}" y="${yWater.toFixed(1)}" width="${P.right - P.left}" height="${Math.max(4, P.bottom - yWater + 20).toFixed(1)}" fill="url(#cs-water-grad)" />
+          <path class="water-ripple water-ripple-front" d="M${P.left - 36} ${(yWater + 5).toFixed(1)}${wavePath}" />
+          <path class="water-ripple water-ripple-back" d="M${P.left - 36} ${(yWater + 14).toFixed(1)}${wavePath}" />
+        </g>
+
+        <text class="water-axis-unit" x="12" y="24">ม.รทก.</text>
+        ${csTicks.join('')}
+
+        <!-- Reference Dashed Lines -->
+        <path d="M${P.left} ${yBank.toFixed(1)} H${P.right}" stroke="#a4c5c4" stroke-dasharray="6 5" stroke-width="1.6" />
+        <path d="M${P.left} ${yCrit.toFixed(1)} H${P.right}" stroke="#fd9ab1" stroke-dasharray="6 5" stroke-width="1.5" />
+        <path d="M${P.left} ${yWarn.toFixed(1)} H${P.right}" stroke="#f9c078" stroke-dasharray="6 5" stroke-width="1.5" />
+        <path d="M${P.left} ${yBed.toFixed(1)} H${P.right}" stroke="#8fbbbf" stroke-dasharray="5 5" stroke-width="1.4" />
+
+        <!-- Measured Water Surface Highlight -->
+        <path d="M${P.left} ${yWater.toFixed(1)} H${P.right}" stroke="#83e4fc" stroke-width="2.6" />
+        <circle cx="${P.left}" cy="${yWater.toFixed(1)}" r="4.5" fill="#a1efff" stroke="#132f42" stroke-width="1.7" />
+      `;
+
+      dom.csStationLabel.textContent = `ระดับน้ำตรวจวัดล่าสุด · ${st.station_id}`;
+      dom.csWaterLevel.textContent = isNum(st.water_level_msl) ? fmtSigned(st.water_level_msl, 2) : '--';
+      dom.csBankReadout.dataset.kind = bankGap.kind;
+      dom.csBankReadout.textContent = bankGap.text;
+
+      dom.csRefBank.textContent = `${fmtSigned(bank, 2)} ม.รทก.`;
+      dom.csRefCritical.textContent = `${fmtSigned(criticalMsl, 2)} ม.รทก.`;
+      dom.csRefWarning.textContent = `${fmtSigned(warningMsl, 2)} ม.รทก.`;
+      dom.csRefBed.textContent = `${fmtSigned(bed, 2)} ม.รทก.`;
+      dom.csRefSensor.textContent = `${fmtSigned(st.sensor_elevation_msl, 2)} ม.รทก.`;
+
+      dom.csRainBox.dataset.weather = isRaining ? 'wet' : 'dry';
+      dom.csRainTitle.textContent = `ปริมาณฝนจำลอง ${rainRate.toFixed(1)} มม./ชม.`;
+      dom.csRainDesc.textContent = isRaining
+        ? 'กำลังเกิดพายุฝนต้นน้ำ คลื่นน้ำหลากกำลังเคลื่อนตัวลงปลายคลอง'
+        : 'สภาวะฝนปกติ ไม่มีกลุ่มฝนตกหนักในพื้นที่ต้นน้ำ';
+    }
+
+    function renderFlowView() {
+      const prof = state.profileData;
+      if (!prof || !Array.isArray(prof.profile) || prof.profile.length === 0) return;
+
+      const nodes = prof.profile;
+      const segments = prof.segments ?? [];
+      const reverseCount = segments.filter((s) => s.flow_status === 'BACKWATER_REVERSE').length;
+
+      dom.flowSummaryNote.textContent = reverseCount > 0
+        ? `พบการไหลย้อนกลับ (น้ำหนุน) ${reverseCount} ช่วงคลอง · ความยาวรวม ${prof.total_length_km.toFixed(1)} กม.`
+        : `น้ำไหลลงปลายคลองตามปกติทั้ง ${segments.length} ช่วงคลอง · ความยาวรวม ${prof.total_length_km.toFixed(1)} กม.`;
+
+      const W = 960;
+      const H = 360;
+      const pad = { top: 34, right: 48, bottom: 58, left: 64 };
+      const plotW = W - pad.left - pad.right;
+      const plotH = H - pad.top - pad.bottom;
+      const maxKm = prof.total_length_km || 4.2;
+      const minY = -2.5;
+      const maxY = 4.1;
+
+      const xOf = (km) => pad.left + (km / maxKm) * plotW;
+      const yOf = (msl) => pad.top + ((maxY - msl) / (maxY - minY)) * plotH;
+
+      const gridSvg = [-2, -1, 0, 1, 2, 3, 4].map((tick) => {
+        const y = yOf(tick);
+        return `
+          <line x1="${pad.left}" y1="${y.toFixed(1)}" x2="${W - pad.right}" y2="${y.toFixed(1)}"
+            stroke="${tick === 0 ? '#9ab3c4' : '#dce7ef'}" stroke-dasharray="${tick === 0 ? '5 4' : '3 3'}" />
+          <text x="${pad.left - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#4b6272" font-size="13">${tick > 0 ? '+' + tick : tick}.0</text>
+        `;
+      }).join('');
+
+      const bedPts = [
+        [xOf(0), yOf(nodes[0].bed_elevation_msl)],
+        ...nodes.map((n) => [xOf(n.chainage_km), yOf(n.bed_elevation_msl)]),
+        [xOf(maxKm), yOf(nodes[nodes.length - 1].bed_elevation_msl)],
+      ];
+      const bedPoly = [...bedPts, [xOf(maxKm), yOf(minY)], [xOf(0), yOf(minY)]]
+        .map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`)
+        .join(' ');
+      const bedStroke = bedPts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+
+      const bankPolyline = nodes
+        .map((n) => `${xOf(n.chainage_km).toFixed(1)},${yOf(n.bank_elevation_msl).toFixed(1)}`)
+        .join(' ');
+
+      const validWater = nodes.filter((n) => isNum(n.water_level_msl));
+      let waterPolySvg = '';
+      if (validWater.length >= 2) {
+        const topPts = [
+          [xOf(0), yOf(validWater[0].water_level_msl)],
+          ...validWater.map((n) => [xOf(n.chainage_km), yOf(n.water_level_msl)]),
+          [xOf(maxKm), yOf(validWater[validWater.length - 1].water_level_msl)],
+        ];
+        const poly = [...topPts, ...[...bedPts].reverse()]
+          .map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`)
+          .join(' ');
+        const line = topPts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+        waterPolySvg = `
+          <polygon points="${poly}" fill="#2589bd" fill-opacity="0.28" />
+          <polyline points="${line}" fill="none" stroke="#186d99" stroke-width="3" stroke-linejoin="round" />
+        `;
+      }
+
+      const segArrowsSvg = segments.map((seg) => {
+        const midX = (xOf(seg.from_km) + xOf(seg.to_km)) / 2;
+        const midLevel = isNum(seg.upstream_level_msl) && isNum(seg.downstream_level_msl)
+          ? (seg.upstream_level_msl + seg.downstream_level_msl) / 2
+          : 0.2;
+        const ay = Math.min(yOf(-1.15), yOf(midLevel) + 34);
+
+        let color = '#15604b';
+        let bg = '#e6f4ed';
+        let label = `ไหลลง → ΔH ${fmtSigned(seg.head_diff_m, 2)} ม.`;
+        if (seg.flow_status === 'BACKWATER_REVERSE') {
+          color = '#9b2041';
+          bg = '#fce8ee';
+          label = `← น้ำหนุนย้อน ΔH ${fmtSigned(seg.head_diff_m, 2)} ม.`;
+        } else if (seg.flow_status !== 'FLOWING_DOWNSTREAM') {
+          color = '#40576a';
+          bg = '#edf2f6';
+          label = '↔ น้ำทรงตัว';
+        }
+
+        return `
+          <g>
+            <rect x="${(midX - 88).toFixed(1)}" y="${(ay - 15).toFixed(1)}" width="176" height="28" rx="14" fill="${bg}" stroke="${color}" stroke-opacity="0.35" />
+            <text x="${midX.toFixed(1)}" y="${(ay + 4).toFixed(1)}" text-anchor="middle" fill="${color}" font-size="12.5" font-weight="700">${label}</text>
+          </g>
+        `;
+      }).join('');
+
+      const stationPinsSvg = nodes.map((n) => {
+        const cx = xOf(n.chainage_km);
+        const ySensor = yOf(n.sensor_elevation_msl);
+        const yBank = yOf(n.bank_elevation_msl);
+        const yBed = yOf(n.bed_elevation_msl);
+        const hasW = isNum(n.water_level_msl);
+        const yWater = hasW ? yOf(n.water_level_msl) : yBed;
+        const pinColor = n.alert_status === 'OVERFLOW' || n.alert_status === 'CRITICAL'
+          ? '#9b2041'
+          : n.alert_status === 'WARNING'
+            ? '#b45309'
+            : '#a21b57';
+
+        const shortTh = n.station_id === 'KBB-01'
+          ? 'วิภาวดี (ต้นน้ำ)'
+          : n.station_id === 'KBB-02'
+            ? 'วัดบางบัว (ตลิ่งต่ำ)'
+            : n.station_id === 'KBB-03'
+              ? 'BTS บางบัว'
+              : 'ปตร.คลองลาดพร้าว';
+
+        return `
+          <g>
+            <line x1="${cx.toFixed(1)}" y1="${ySensor.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yBed.toFixed(1)}" stroke="#9ab3c4" stroke-dasharray="3 3" />
+            <rect x="${(cx - 26).toFixed(1)}" y="${(ySensor - 11).toFixed(1)}" width="52" height="18" rx="5" fill="#ffffff" stroke="#a21b57" stroke-width="1.6" />
+            <text x="${cx.toFixed(1)}" y="${(ySensor + 2).toFixed(1)}" text-anchor="middle" fill="#a21b57" font-size="11.5" font-weight="750">${n.station_id}</text>
+            <circle cx="${cx.toFixed(1)}" cy="${yBank.toFixed(1)}" r="3.5" fill="#b45309" />
+            ${hasW ? `
+              <circle cx="${cx.toFixed(1)}" cy="${yWater.toFixed(1)}" r="5.5" fill="${pinColor}" stroke="#ffffff" stroke-width="2" />
+              <rect x="${(cx - 42).toFixed(1)}" y="${(yWater - 30).toFixed(1)}" width="84" height="21" rx="6" fill="#ffffff" stroke="${pinColor}" stroke-width="1.4" />
+              <text x="${cx.toFixed(1)}" y="${(yWater - 15).toFixed(1)}" text-anchor="middle" fill="${pinColor}" font-size="12.5" font-weight="750">${fmtSigned(n.water_level_msl, 2)} ม.</text>
+            ` : ''}
+            <text x="${cx.toFixed(1)}" y="${H - 28}" text-anchor="middle" fill="#2b1c26" font-size="13" font-weight="700">${shortTh}</text>
+            <text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" fill="#65515e" font-size="12">กม. ${n.chainage_km.toFixed(2)} · ตลิ่ง +${n.bank_elevation_msl.toFixed(2)} ม.</text>
+          </g>
+        `;
+      }).join('');
+
+      dom.flowProfileSvg.innerHTML = `
+        <text x="14" y="20" fill="#4b6272" font-size="12.5" font-weight="700">ม.รทก.</text>
+        <g transform="translate(${W - 355}, 8)">
+          <line x1="0" y1="7" x2="20" y2="7" stroke="#b45309" stroke-width="2.2" stroke-dasharray="6 4" />
+          <text x="26" y="11" fill="#2b1c26" font-size="12.5">ระดับตลิ่ง</text>
+          <line x1="108" y1="7" x2="128" y2="7" stroke="#186d99" stroke-width="3" />
+          <text x="134" y="11" fill="#2b1c26" font-size="12.5">ผิวน้ำสด</text>
+          <rect x="208" y="1" width="16" height="12" rx="2" fill="#dbe5ea" stroke="#7d93a1" />
+          <text x="230" y="11" fill="#2b1c26" font-size="12.5">ท้องคลอง</text>
+        </g>
+        ${gridSvg}
+        <polygon points="${bedPoly}" fill="#dbe5ea" />
+        <polyline points="${bedStroke}" fill="none" stroke="#7d93a1" stroke-width="2.2" />
+        ${waterPolySvg}
+        <polyline points="${bankPolyline}" fill="none" stroke="#b45309" stroke-width="2.2" stroke-dasharray="7 5" />
+        ${segArrowsSvg}
+        ${stationPinsSvg}
+      `;
+
+      dom.flowSegmentsTbody.innerHTML = segments.map((seg) => {
+        const flowMeta = FLOW_LABELS_TH[seg.flow_status] ?? FLOW_LABELS_TH.UNKNOWN;
+        return `
+          <tr>
+            <td><strong>${escapeHtml(seg.upstream_station_id)} → ${escapeHtml(seg.downstream_station_id)}</strong><small>กม. ${seg.from_km.toFixed(2)} – ${seg.to_km.toFixed(2)}</small></td>
+            <td>${seg.distance_km.toFixed(2)} กม.</td>
+            <td>${fmtSigned(seg.upstream_level_msl, 3)} ม.รทก.</td>
+            <td>${fmtSigned(seg.downstream_level_msl, 3)} ม.รทก.</td>
+            <td><strong>${fmtSigned(seg.head_diff_m, 3)} ม.</strong></td>
+            <td>${fmtSigned(seg.hydraulic_slope_m_per_km, 3)} ม./กม.</td>
+            <td><span class="status-pill ${flowMeta.cls}">${flowMeta.text}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function formatBurstChipsHtml(rawPoint, medianMm) {
+      const shots = rawPoint?.raw?.samples_mm;
+      if (!Array.isArray(shots) || shots.length === 0) {
+        return '<span class="small-text">รอบันทึก Burst...</span>';
+      }
+      return shots.map((mm) => {
+        let cls = 'shot-chip';
+        let title = 'ค่าปกติ';
+        if (mm < 200 || mm > 10000) {
+          cls += ' shot-chip-invalid';
+          title = mm < 200 ? 'ตัดทิ้ง: ระยะบอด (< 200 มม.)' : 'ตัดทิ้ง: สัญญาณสะท้อนหาย (> 10,000 มม.)';
+        } else if (isNum(medianMm) && Math.abs(mm - medianMm) > 150) {
+          cls += ' shot-chip-spike';
+          title = 'กรองออก: สิ่งกีดขวาง/เรือ/เศษขยะ';
+        }
+        return `<span class="${cls}" title="${title}">${mm.toFixed(1)}</span>`;
+      }).join('');
+    }
+
+    function renderSensorsView() {
+      const stations = state.stationsData?.stations ?? [];
+      if (stations.length === 0) return;
+
+      dom.sensorDiagCards.innerHTML = stations.map((st) => {
+        const hist = state.historyByStation[st.station_id] ?? [];
+        const latestPt = hist.length > 0 ? hist[hist.length - 1] : null;
+        const alertMeta = ALERT_META_TH[st.alert_status] ?? ALERT_META_TH.OFFLINE;
+        const tofs = latestPt?.raw?.tof_us ?? [];
+        const tofStr = tofs.length > 0
+          ? `${Math.min(...tofs).toFixed(0)}–${Math.max(...tofs).toFixed(0)} µs`
+          : '--';
+        const modeStr = st.sampling_mode === 'FAST_ALARM' ? 'FAST_ALARM (60s)' : st.sampling_mode === 'NORMAL' ? 'NORMAL (600s)' : '--';
+
+        return `
+          <article class="sensor-diag-card">
+            <div class="sensor-diag-head">
+              <div>
+                <strong style="font-size:1.02rem;color:var(--primary)">${escapeHtml(st.station_id)} · ${escapeHtml(st.name_th || st.name)}</strong>
+                <p class="small-text">${escapeHtml(st.device_id)} · Seq #${st.last_seq ?? '--'} · รับล่าสุด ${fmtThaiShort(st.last_received_at)} น.</p>
+              </div>
+              <span class="status-pill ${alertMeta.cls}">${alertMeta.text}</span>
+            </div>
+
+            <div class="sensor-metrics-grid">
+              <div class="metric-tile"><span>Battery</span><strong>${fmtNum(st.battery_v, 2)} V</strong></div>
+              <div class="metric-tile"><span>Solar Charge</span><strong>${fmtNum(st.solar_ma, 0)} mA</strong></div>
+              <div class="metric-tile"><span>4G RSSI</span><strong>${isNum(st.rssi_dbm) ? st.rssi_dbm + ' dBm' : '--'}</strong></div>
+              <div class="metric-tile"><span>Sampling Mode</span><strong>${modeStr}</strong></div>
+              <div class="metric-tile"><span>Time-of-Flight</span><strong>${tofStr}</strong></div>
+              <div class="metric-tile"><span>Air Temp</span><strong>${fmtNum(st.air_temp_c, 1)} °C</strong></div>
+            </div>
+
+            <div class="burst-box">
+              <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem;font-size:0.81rem;color:var(--muted);">
+                <span>5-Shot Ultrasonic Burst (มม.) · มัธยฐาน <strong>${fmtNum(st.distance_mm, 1)} มม.</strong></span>
+                <span>คุณภาพ: <strong>${escapeHtml(st.quality_flag ?? '--')}</strong></span>
+              </div>
+              <div class="burst-chips">${formatBurstChipsHtml(latestPt, st.distance_mm)}</div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      const sel = getStation();
+      if (!sel) return;
+      dom.historyTableTitle.textContent = `บันทึกข้อมูลตรวจวัดย้อนหลัง · ${sel.station_id} (${sel.name_th || sel.name})`;
+
+      const rows = [...(state.historyByStation[sel.station_id] ?? [])].reverse();
+      if (rows.length === 0) {
+        dom.sensorHistoryTbody.innerHTML = '<tr><td colspan="9" class="muted">ยังไม่มีประวัติการตรวจวัด</td></tr>';
+        return;
+      }
+
+      dom.sensorHistoryTbody.innerHTML = rows.map((pt) => {
+        const tofs = pt.raw?.tof_us ?? [];
+        const tofAvg = tofs.length > 0
+          ? `${(tofs.reduce((a, b) => a + b, 0) / tofs.length).toFixed(0)} µs`
+          : '--';
+        const qCls = pt.quality_flag === 'OK'
+          ? 'status-normal'
+          : pt.quality_flag === 'SENSOR_FAULT'
+            ? 'status-critical'
+            : 'status-warning';
+
+        return `
+          <tr>
+            <td><strong>#${pt.seq}</strong><small>${escapeHtml(pt.sampling_mode)}</small></td>
+            <td>${fmtThaiDateTime(pt.recorded_at)}</td>
+            <td><strong>${fmtSigned(pt.water_level_msl, 3)}</strong></td>
+            <td>${fmtNum(pt.freeboard_m, 3)}</td>
+            <td>${isNum(pt.rise_rate_cm_hr) ? fmtSigned(pt.rise_rate_cm_hr, 1) + ' ซม./ชม.' : '--'}</td>
+            <td>
+              <strong>${fmtNum(pt.median_distance_mm, 1)} มม.</strong>
+              <div class="burst-chips" style="margin-top:0.25rem;">${formatBurstChipsHtml(pt, pt.median_distance_mm)}</div>
+            </td>
+            <td>${tofAvg}<small>${fmtNum(pt.air_temp_c, 1)} °C</small></td>
+            <td>${fmtNum(pt.battery_v, 2)} V · ${fmtNum(pt.solar_ma, 0)} mA<small>${pt.rssi_dbm} dBm</small></td>
+            <td><span class="status-pill ${qCls}">${escapeHtml(pt.quality_flag)}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderSimulationView() {
+      const sc = state.scenarioData;
+      const st = getStation();
+      if (!sc || !st) return;
+
+      dom.simActiveBadge.textContent = SCENARIO_LABELS_TH[sc.scenario] ?? sc.scenario;
+
+      document.querySelectorAll('.scenario-choice[data-scenario]').forEach((btn) => {
+        const key = btn.getAttribute('data-scenario');
+        btn.setAttribute('aria-pressed', String(key === sc.scenario));
+      });
+
+      if (!state.draggingSpeed && document.activeElement !== dom.simSpeedRange) {
+        dom.simSpeedRange.value = String(sc.time_scale);
+      }
+      dom.simSpeedOutput.textContent = `${sc.time_scale}x`;
+
+      // Per-node offline fault controls
+      const offlineSet = new Set(sc.offline_nodes ?? []);
+      dom.simNodeFaultList.innerHTML = (state.stationsData?.stations ?? []).map((item) => {
+        const forced = offlineSet.has(item.station_id);
+        const pillCls = forced ? 'status-critical' : item.is_online ? 'status-normal' : 'status-neutral';
+        const pillTxt = forced ? 'ตัดสัญญาณจำลอง' : item.is_online ? 'เชื่อมต่อปกติ' : 'รอสัญญาณ';
+
+        return `
+          <li>
+            <div>
+              <strong>${escapeHtml(item.station_id)} · ${escapeHtml(item.name_th || item.name)}</strong>
+              <div class="small-text">${escapeHtml(item.device_id)} · ข้อมูลสะสม ${item.buffered_points} จุด</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+              <span class="status-pill ${pillCls}">${pillTxt}</span>
+              <button type="button" class="button button-sm ${forced ? 'button-primary' : ''}"
+                data-fault-station="${escapeHtml(item.station_id)}"
+                data-fault-active="${forced ? '1' : '0'}">
+                ${forced ? 'กู้คืนการเชื่อมต่อ' : 'จำลองเน็ตหลุด'}
+              </button>
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      // Live Mini Cross-Section Preview
+      dom.simPreviewTitle.textContent = `ภาพตัดขวางคลองสด · ${st.station_id}`;
+      const alertMeta = ALERT_META_TH[st.alert_status] ?? ALERT_META_TH.OFFLINE;
+      setStatusPill(dom.simPreviewStatus, alertMeta.cls, alertMeta.text);
+
+      const bank = st.bank_elevation_msl;
+      const bed = st.bed_elevation_msl;
+      const level = isNum(st.water_level_msl) ? st.water_level_msl : bed + 0.5;
+      const ratio = Math.max(-0.35, Math.min(1.25, (level - bed) / Math.max(0.5, bank - bed)));
+      // Bank is at y=94, bed is at y=186
+      const waterY = Math.max(36, Math.min(186, 186 - ratio * (186 - 94)));
+
+      dom.simWaterRect.setAttribute('y', waterY.toFixed(1));
+      dom.simWaterLine.setAttribute('y1', waterY.toFixed(1));
+      dom.simWaterLine.setAttribute('y2', waterY.toFixed(1));
+      dom.simSvgLevelText.textContent = isNum(st.water_level_msl)
+        ? `${st.station_id} · ${fmtSigned(st.water_level_msl, 2)} ม.รทก.`
+        : `${st.station_id} · รอข้อมูล`;
+      dom.simBankCaption.textContent = `ขอบตลิ่ง ${fmtSigned(bank, 2)} ม.รทก.`;
+
+      dom.simMetaFreeboard.textContent = describeBankGap(st.freeboard_m).text;
+      dom.simMetaDepth.textContent = isNum(st.water_depth_m) ? `${st.water_depth_m.toFixed(2)} ม.` : '--';
+      dom.simMetaSampling.textContent = st.sampling_mode === 'FAST_ALARM'
+        ? 'FAST_ALARM (ทุก 60 วินาทีจำลอง)'
+        : st.sampling_mode === 'NORMAL'
+          ? 'NORMAL (ทุก 600 วินาทีจำลอง)'
+          : '--';
+      dom.simMetaPoints.textContent = `${st.buffered_points} รายการ`;
+    }
+
+    function renderAll() {
+      syncStationSelectInputs();
+      renderTopbar();
+      renderOverview();
+      renderWaterView();
+      renderFlowView();
+      renderSensorsView();
+      renderSimulationView();
+    }
+
+    /* ---------------------------------------------------------------------- */
+    /* Event Listeners                                                        */
+    /* ---------------------------------------------------------------------- */
+    window.addEventListener('hashchange', () => {
+      applyRoute(parseHashRoute());
+    });
+
+    document.querySelectorAll('[data-nav-target]').forEach((el) => {
+      el.addEventListener('click', () => {
+        openDrawer(false);
+      });
+    });
+
+    document.querySelectorAll('[data-drawer-link]').forEach((el) => {
+      el.addEventListener('click', () => {
+        openDrawer(false);
+      });
+    });
+
+    dom.mobileMenuBtn.addEventListener('click', () => openDrawer(true));
+    dom.drawerCloseBtn.addEventListener('click', () => openDrawer(false));
+    dom.drawerOverlay.addEventListener('click', () => openDrawer(false));
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !dom.mobileDrawer.hidden) {
+        openDrawer(false);
+      }
+    });
+
+    document.querySelectorAll('[data-station-select]').forEach((sel) => {
+      sel.addEventListener('change', (e) => {
+        selectStation(e.target.value);
+      });
+    });
+
+    document.querySelectorAll('[data-select-card]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-select-card');
+        if (id) selectStation(id);
+      });
+    });
+
+    dom.chartModeSelectedBtn.addEventListener('click', () => {
+      state.chartMode = 'selected';
+      if (state.stationsData) renderOverview();
+    });
+
+    dom.chartModeAllBtn.addEventListener('click', () => {
+      state.chartMode = 'all';
+      if (state.stationsData) renderOverview();
+    });
+
+    dom.wsMotionBtn.addEventListener('click', () => {
+      state.waterMotion = !state.waterMotion;
+      renderWaterView();
+    });
+
+    document.querySelectorAll('.scenario-choice[data-scenario]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const scenario = btn.getAttribute('data-scenario');
+        if (scenario) {
+          void postScenarioPatch({ scenario, reset_scenario_timer: true });
+        }
+      });
+    });
+
+    dom.simSpeedRange.addEventListener('input', () => {
+      state.draggingSpeed = true;
+      dom.simSpeedOutput.textContent = `${dom.simSpeedRange.value}x`;
+    });
+
+    dom.simSpeedRange.addEventListener('change', () => {
+      state.draggingSpeed = false;
+      const scale = Number(dom.simSpeedRange.value);
+      if (Number.isFinite(scale) && scale >= 1) {
+        void postScenarioPatch({ time_scale: scale });
+      }
+    });
+
+    document.querySelectorAll('[data-speed-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const scale = Number(btn.getAttribute('data-speed-preset'));
+        if (Number.isFinite(scale) && scale >= 1) {
+          dom.simSpeedRange.value = String(scale);
+          dom.simSpeedOutput.textContent = `${scale}x`;
+          void postScenarioPatch({ time_scale: scale });
+        }
+      });
+    });
+
+    dom.simNodeFaultList.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-fault-station]');
+      if (!btn) return;
+      const stationId = btn.getAttribute('data-fault-station');
+      const isForced = btn.getAttribute('data-fault-active') === '1';
+      if (!stationId) return;
+      void postScenarioPatch(
+        isForced ? { restore_node: stationId } : { force_offline_node: stationId },
+      );
+    });
+
+    // Boot route & live 1.5s polling loop
+    applyRoute(parseHashRoute());
+    void pollAll();
+    setInterval(() => {
+      void pollAll();
+    }, 1500);
+  </script>
+</body>
+</html>
